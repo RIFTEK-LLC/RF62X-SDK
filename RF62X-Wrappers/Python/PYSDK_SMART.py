@@ -1478,6 +1478,31 @@ struct_anon_46._fields_ = [
 class union_anon_47(Union):
     pass
 
+class _profile_header_v1_4_standart(Structure):
+    _fields_ = [
+        ('zmr', rfUint16),
+        ('xemr', rfUint16),
+        ('discrete_value', rfUint16),
+        ('reserved_0', rfUint16),
+        ('alignment_with_sensor', rfUint16),
+        ('combining_mode', rfUint8),
+        ('reserved_1', rfUint8),
+        ('step_count_2', rfUint32),
+    ]
+
+
+class _profile_header_v1_4_polynomial(Structure):
+    _fields_ = [
+        ('zmr', rfUint16),
+        ('xemr', rfUint16),
+        ('scaling_factor', rfFloat),
+        ('second_sensor_offset', rfUint16),
+        ('combining_mode', rfUint8),
+        ('reserved_0', rfUint8),
+        ('step_count_2', rfUint32),
+    ]
+
+
 union_anon_47.__slots__ = [
     'v1_0_standart',
     'v1_1_standart',
@@ -1486,6 +1511,8 @@ union_anon_47.__slots__ = [
     'v1_2_polynomial',
     'v1_3_standart',
     'v1_3_polynomial',
+    'v1_4_standart',
+    'v1_4_polynomial',
 ]
 union_anon_47._fields_ = [
     ('v1_0_standart', struct_anon_40),
@@ -1495,6 +1522,8 @@ union_anon_47._fields_ = [
     ('v1_2_polynomial', struct_anon_44),
     ('v1_3_standart', struct_anon_45),
     ('v1_3_polynomial', struct_anon_46),
+    ('v1_4_standart', _profile_header_v1_4_standart),
+    ('v1_4_polynomial', _profile_header_v1_4_polynomial),
 ]
 
 #	rf62X_types.h: 449
@@ -1636,6 +1665,9 @@ SPDT_v1_3_ProfileTable = 0x11#	rf62X_types.h: 497
 SPDT_v1_3_ProfilePoly = 0x20#	rf62X_types.h: 497
 
 rf627_smart_profile_data_type_v1_3_t = enum_anon_55#	rf62X_types.h: 497
+
+SPDT_v1_4_Pixels = 0x10
+SPDT_v1_4_ProfilePoly = 0x20
 
 #	rf62X_types.h: 505
 class struct_anon_56(Structure):
@@ -1859,6 +1891,12 @@ struct_anon_69._fields_ = [
     ('pixels_count', rfUint32),
 ]
 
+class _pixels_v1_4_format(Structure):
+    _fields_ = [
+        ('pixels', POINTER(rfUint32)),
+        ('pixels_count', rfUint32),
+    ]
+
 #	rf62X_types.h: 588
 class struct_anon_70(Structure):
     pass
@@ -1879,11 +1917,13 @@ class union_anon_71(Union):
 union_anon_71.__slots__ = [
     'pixels_format',
     'pixels_v1_3_format',
+    'pixels_v1_4_format',
     'profile_format',
 ]
 union_anon_71._fields_ = [
     ('pixels_format', struct_anon_68),
     ('pixels_v1_3_format', struct_anon_69),
+    ('pixels_v1_4_format', _pixels_v1_4_format),
     ('profile_format', struct_anon_70),
 ]
 
@@ -4295,6 +4335,7 @@ def py_profile2python(profile_sdk):
         datatype = ret['header']['data_type']
         proto_major = ret['header']['proto_version_major']
         proto_minor = ret['header']['proto_version_minor']
+        ret['header']['step_count_2'] = 0
         
         # �������� ������ ��������� � ���� ������
         if proto_major == 1 and proto_minor == 0:
@@ -4375,6 +4416,25 @@ def py_profile2python(profile_sdk):
                 if c and v and memmove(_buffer_profile_tmp, v, c*sizeof(rf627_old_point2D_t)):
                     ret['points']=(c*rf627_old_point2D_t).from_buffer_copy(_buffer_profile_tmp)
                     ret['points_count']=c
+                lib.platform_free(v)
+
+        elif proto_major == 1 and proto_minor == 4 and scanner_type == kRF627_SMART:
+            if datatype == SPDT_v1_4_Pixels:
+                ret['header']['step_count_2'] = profile.header.v1_4_standart.step_count_2
+                c = profile.pixels_v1_4_format.pixels_count
+                v = profile.pixels_v1_4_format.pixels
+                if c and v and memmove(_buffer_profile_tmp, v, c * sizeof(rfUint32)):
+                    ret['pixels'] = (c * rfUint32).from_buffer_copy(_buffer_profile_tmp)
+                    ret['pixels_count'] = c
+                lib.platform_free(v)
+
+            elif datatype == SPDT_v1_4_ProfilePoly:
+                ret['header']['step_count_2'] = profile.header.v1_4_polynomial.step_count_2
+                c = profile.profile_format.points_count
+                v = profile.profile_format.points
+                if c and v and memmove(_buffer_profile_tmp, v, c * sizeof(rf627_old_point2D_t)):
+                    ret['points'] = (c * rf627_old_point2D_t).from_buffer_copy(_buffer_profile_tmp)
+                    ret['points_count'] = c
                 lib.platform_free(v)
 
         # ��������� ������������� ��� ���� ������
