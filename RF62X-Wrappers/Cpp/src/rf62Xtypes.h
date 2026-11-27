@@ -530,6 +530,8 @@ public:
     }header;
 
     const header& getHeader() const noexcept;
+    // Returns the IN2 counter for RF627-Smart profiles using protocol 1.4, or 0.
+    uint32_t getStepCount2() const noexcept;
 
     const std::vector<point2D_t>& getPoints() const noexcept;
     const std::vector<unsigned int>& getPixels() const noexcept;

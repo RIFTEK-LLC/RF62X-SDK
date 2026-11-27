@@ -2484,6 +2484,23 @@ profile2D::profile2D(void* profile_base)
                     }
                 }
 
+                else if (m_Header.proto_version_major == 1 && m_Header.proto_version_minor == 4)
+                {
+                    const auto& header = profile_from_scanner->rf627smart_profile2D->header;
+                    if (m_Header.data_type == SPDT_v1_4_ProfilePoly)
+                    {
+                        m_Header.zmr = header.v1_4_polynomial.zmr;
+                        m_Header.xemr = header.v1_4_polynomial.xemr;
+                        m_Header.scaling_factor = header.v1_4_polynomial.scaling_factor;
+                    }else if (m_Header.data_type == SPDT_v1_4_Pixels)
+                    {
+                        m_Header.zmr = header.v1_4_standart.zmr;
+                        m_Header.xemr = header.v1_4_standart.xemr;
+                        m_Header.discrete_value = header.v1_4_standart.discrete_value;
+                        m_Header.alignment_with_sensor = header.v1_4_standart.alignment_with_sensor;
+                    }
+                }
+
                 m_Header.license_hash =
                         profile_from_scanner->rf627smart_profile2D->header.license_hash;
 
@@ -2712,6 +2729,58 @@ profile2D::profile2D(void* profile_base)
                     }
                 }
 
+                else if (m_Header.proto_version_major == 1 && m_Header.proto_version_minor == 4)
+                {
+                    switch (m_Header.data_type) {
+                    case SPDT_v1_4_Pixels:
+                    {
+                        m_Pixels.resize(profile_from_scanner->
+                                        rf627smart_profile2D->pixels_v1_4_format.pixels_count);
+
+                        for(size_t i = 0; i < m_Pixels.size(); i++)
+                        {
+                            m_Pixels[i] = profile_from_scanner->
+                                          rf627smart_profile2D->pixels_v1_4_format.pixels[i];
+                        }
+
+                        if(profile_from_scanner->rf627smart_profile2D->intensity_count > 0)
+                        {
+                            m_Intensity.resize(
+                                profile_from_scanner->rf627smart_profile2D->intensity_count);
+                            for (size_t i = 0; i < m_Intensity.size(); i++)
+                                m_Intensity[i] =
+                                    profile_from_scanner->rf627smart_profile2D->intensity[i];
+                        }
+
+                        break;
+                    }
+                    case SPDT_v1_4_ProfilePoly:
+                    {
+                        m_Points.resize(profile_from_scanner->
+                                        rf627smart_profile2D->profile_format.points_count);
+
+                        for(size_t i = 0; i < m_Points.size(); i++)
+                        {
+                            m_Points[i].x = profile_from_scanner->rf627smart_profile2D->
+                                            profile_format.points[i].x;
+                            m_Points[i].z = profile_from_scanner->rf627smart_profile2D->
+                                            profile_format.points[i].z;
+                        }
+
+                        if(profile_from_scanner->rf627smart_profile2D->intensity_count > 0)
+                        {
+                            m_Intensity.resize(
+                                profile_from_scanner->rf627smart_profile2D->intensity_count);
+                            for (size_t i = 0; i < m_Intensity.size(); i++)
+                                m_Intensity[i] =
+                                    profile_from_scanner->rf627smart_profile2D->intensity[i];
+                        }
+                        break;
+                    }
+                    default:
+                        break;
+                    }
+                }
             }
             break;
         }
@@ -2803,6 +2872,23 @@ profile2D::~profile2D()
 const profile2D::header& profile2D::getHeader()  const noexcept
 {
     return m_Header;
+}
+
+uint32_t profile2D::getStepCount2() const noexcept
+{
+    const auto* profile = static_cast<const rf627_profile2D_t*>(m_ProfileBase);
+    if (profile && profile->type == kRF627_SMART && profile->rf627smart_profile2D)
+    {
+        const auto& header = profile->rf627smart_profile2D->header;
+        if (header.proto_version_major == 1 && header.proto_version_minor == 4)
+        {
+            if (header.data_type == SPDT_v1_4_Pixels)
+                return header.v1_4_standart.step_count_2;
+            if (header.data_type == SPDT_v1_4_ProfilePoly)
+                return header.v1_4_polynomial.step_count_2;
+        }
+    }
+    return 0;
 }
 
 const std::vector<uint8_t>& profile2D::getIntensity()  const noexcept
