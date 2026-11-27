@@ -372,6 +372,31 @@ namespace SDK
                 public fixed byte reserved_0[8];
             }
 
+            [StructLayout(LayoutKind.Sequential, Pack = _pack)]
+            private struct v1_4_standart_t
+            {
+                public ushort zmr;
+                public ushort xemr;
+                public ushort discrete_value;
+                public ushort reserved_0;
+                public ushort alignment_with_sensor;
+                public byte combining_mode;
+                public byte reserved_1;
+                public uint step_count_2;
+            }
+
+            [StructLayout(LayoutKind.Sequential, Pack = _pack)]
+            private struct v1_4_polynomial_t
+            {
+                public ushort zmr;
+                public ushort xemr;
+                public float scaling_factor;
+                public ushort second_sensor_offset;
+                public byte combining_mode;
+                public byte reserved_0;
+                public uint step_count_2;
+            }
+
             [StructLayout(LayoutKind.Explicit, Pack = _pack, Size = 16)]
             private unsafe struct profile_header_union_t
             {
@@ -382,6 +407,8 @@ namespace SDK
                 [FieldOffset(0)] public v1_2_polynomial_t v1_2_polynomial;
                 [FieldOffset(0)] public v1_3_standart_t v1_3_standart;
                 [FieldOffset(0)] public v1_3_polynomial_t v1_3_polynomial;
+                [FieldOffset(0)] public v1_4_standart_t v1_4_standart;
+                [FieldOffset(0)] public v1_4_polynomial_t v1_4_polynomial;
             }
 
             //[StructLayout(LayoutKind.Sequential, Pack = _pack)]
@@ -467,6 +494,13 @@ namespace SDK
 
             [StructLayout(LayoutKind.Sequential, Pack = _pack)]
             private struct pixels_v1_3_format
+            {
+                public uint* pixels;
+                public uint pixels_count;
+            }
+
+            [StructLayout(LayoutKind.Sequential, Pack = _pack)]
+            private struct pixels_v1_4_format
             {
                 public uint* pixels;
                 public uint pixels_count;
@@ -574,6 +608,8 @@ namespace SDK
                 public pixels_format pixelsFormat;
                 [FieldOffset(72)]
                 public pixels_v1_3_format pixelsV13Format;
+                [FieldOffset(72)]
+                public pixels_v1_4_format pixelsV14Format;
                 [FieldOffset(72)]
                 public profile_format profileFormat;
                 [FieldOffset(72 + 2 * _pack)]
@@ -929,6 +965,7 @@ namespace SDK
                     public uint exposure_time { get; private set; }
                     public uint laser_value { get; private set; }
                     public uint step_count { get; private set; }
+                    public uint step_count_2 { get; private set; }
                     public byte dir { get; private set; }
                     public ushort payload_size { get; private set; }
                     public byte bytes_per_point { get; private set; }
@@ -1032,6 +1069,26 @@ namespace SDK
                             }
                         }
 
+                        else if (type == SCANNER_TYPES.RF62X_SMART && version_major == 1 && version_minor == 4)
+                        {
+                            if (isPoly)
+                            {
+                                zmr = h->u.v1_4_polynomial.zmr;
+                                xemr = h->u.v1_4_polynomial.xemr;
+                                scaling_factor = h->u.v1_4_polynomial.scaling_factor;
+                                step_count_2 = h->u.v1_4_polynomial.step_count_2;
+                            }
+                            else if (data_type == PROFILE_DATA_TYPES.PIXELS)
+                            {
+                                zmr = h->u.v1_4_standart.zmr;
+                                xemr = h->u.v1_4_standart.xemr;
+                                discrete_value = h->u.v1_4_standart.discrete_value;
+                                pixels_divider = discrete_value;
+                                alignment_with_sensor = h->u.v1_4_standart.alignment_with_sensor;
+                                step_count_2 = h->u.v1_4_standart.step_count_2;
+                            }
+                        }
+
                         license_hash = h->license_hash;
 
                         exposure_time = h->exposure_time;
@@ -1117,13 +1174,20 @@ namespace SDK
                                             case PROFILE_DATA_TYPES.PIXELS:
                                             case PROFILE_DATA_TYPES.PIXELS_INTRP:
                                                 {
-                                                    // v1.3 -> pixelsV13Format (uint32)
+                                                    // v1.3 uses uint32 RAW samples in memory.
                                                     if (header.version_major == 1 && header.version_minor == 3)
                                                     {
                                                         uint cnt = ((rf627_profile2D_t*)_base)->rf627smart_profile2D->pixelsV13Format.pixels_count;
                                                         pixels = new List<uint>((int)cnt);
                                                         for (int i = 0; i < cnt; i++)
                                                             pixels.Add(((rf627_profile2D_t*)_base)->rf627smart_profile2D->pixelsV13Format.pixels[i]);
+                                                    }
+                                                    else if (header.version_major == 1 && header.version_minor == 4)
+                                                    {
+                                                        pixels_v1_4_format raw = ((rf627_profile2D_t*)_base)->rf627smart_profile2D->pixelsV14Format;
+                                                        pixels = new List<uint>((int)raw.pixels_count);
+                                                        for (int i = 0; i < raw.pixels_count; i++)
+                                                            pixels.Add(raw.pixels[i]);
                                                     }
                                                     else
                                                     {
