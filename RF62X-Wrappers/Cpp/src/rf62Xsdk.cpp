@@ -3600,20 +3600,10 @@ std::vector<std::shared_ptr<rf627smart>> rf627smart::search(uint32_t timeout, bo
         static std::vector<std::shared_ptr<rf627smart>> result;
         if (only_available_result && result.size() > 0)
         {
-            auto it = std::find_if(result.begin(), result.end(), [](const std::shared_ptr<rf627smart> obj){
-                return obj->_is_connected == false && obj->_is_exist == false;
-            });
-
-            while (it != std::end(result))
-            {
-                int index = std::distance(result.begin(), it);
-                result.erase(std::remove(result.begin(), result.end(), result[index]), result.end());
-                if (result.size() == 0)
-                    break;
-                it = std::find_if(std::next(it), result.end(), [](const std::shared_ptr<rf627smart> obj){
-                    return obj->_is_connected == false && obj->_is_exist == false;
-                });
-            }
+            result.erase(std::remove_if(result.begin(), result.end(),
+                    [](const std::shared_ptr<rf627smart>& obj) {
+                return obj.use_count() == 1 && !obj->_is_connected && !obj->_is_exist;
+            }), result.end());
         }
 
         // Iterate over all available network adapters in the current operating
@@ -3708,6 +3698,13 @@ std::shared_ptr<rf627smart> rf627smart::search(
         std::string scanner_ip, std::string host_ip, std::string mask, uint32_t timeout)
 {
     get_search_mutex().lock();
+    static std::vector<std::shared_ptr<rf627smart>> result;
+    // Release stale scanners before the core builds a new list of raw pointers.
+    result.erase(std::remove_if(result.begin(), result.end(),
+            [](const std::shared_ptr<rf627smart>& obj) {
+        return obj.use_count() == 1 && !obj->_is_connected && !obj->_is_exist;
+    }), result.end());
+
     // Cleaning detected network adapter.
     FreeAdapterAddresses();
     // Retrieving addresses associated with adapters on the local computer.
@@ -3746,23 +3743,7 @@ std::shared_ptr<rf627smart> rf627smart::search(
         }
     }
 
-    static std::vector<std::shared_ptr<rf627smart>> result;
     bool only_available_result = true;
-    if (only_available_result)
-    {
-        auto it = std::find_if(result.begin(), result.end(), [](const std::shared_ptr<rf627smart> obj){
-            return obj->_is_connected == false && obj->_is_exist == false;
-        });
-
-        while (it != std::end(result))
-        {
-            int index = std::distance(result.begin(), it);
-            result.erase(std::remove(result.begin(), result.end(), result[index]), result.end());
-            it = std::find_if(std::next(it), result.end(), [](const std::shared_ptr<rf627smart> obj){
-                return obj->_is_connected == false && obj->_is_exist == false;
-            });
-        }
-    }
 
     std::vector<std::shared_ptr<rf627smart>> available_result;
 
