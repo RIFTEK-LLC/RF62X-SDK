@@ -1,0 +1,96 @@
+@import '@fontsource-variable/ibm-plex-sans';
+body{margin:0}
+.site{--paper:#fff;--ink:#142139;--muted:#50617a;--accent:#1256ce;--rule:#dee5ef;--soft:#edf4ff;--laser:#ff442e;--ifm-link-color:var(--accent);--ifm-heading-color:var(--ink);--ifm-code-background:var(--soft);--ifm-code-border-radius:4px;background:var(--paper);color:var(--ink);min-height:100vh;font:17px/1.65 'IBM Plex Sans Variable',Arial,sans-serif}
+.site svg:not(.relief){width:18px;height:18px;flex:none}
+.site a:not(article a),.site button{color:inherit;display:flex;align-items:center;gap:10px;text-decoration:none;min-height:44px}
+.site a:hover:not(article a){color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.site a:focus-visible,.site button:focus-visible,.site summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.site header{border-bottom:1px solid var(--rule);background:var(--paper)}
+.bar,.layout{max-width:1500px;margin:auto;padding:0 4vw}
+.bar{display:flex;align-items:center;height:80px;gap:14px;font-size:15px;font-weight:550}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.7px}
+.site .brand svg{width:32px;height:32px;color:var(--accent)}
+.site .version{font:13px Consolas,monospace;color:var(--muted)}
+.styles{margin-left:auto;display:flex;border-radius:10px;background:var(--soft);padding:3px}
+.styles a{padding:0 16px;border-radius:8px;font-size:14px}
+.styles a[aria-current]{background:var(--paper);color:var(--accent);box-shadow:0 1px 5px #14213920}
+.git{margin-left:20px}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr) 194px;gap:4vw;align-items:start}
+.site nav,.site aside{padding-top:48px;font-size:15px;position:sticky;top:0;color:var(--muted)}
+.site nav{border-right:1px solid var(--rule);padding-right:20px;min-height:calc(100vh - 81px)}
+.site nav strong,.toc strong{display:block;font-size:14px;color:var(--ink);margin:0 0 12px}
+.site nav a+strong{margin-top:32px}
+.site nav a{padding:0 0 0 17px}
+.site nav a[aria-current]{color:var(--accent);font-weight:600}
+.site nav a svg:nth-child(2){margin-left:auto;width:13px}
+.site aside a{font-size:14px;border-left:1px solid var(--rule);padding-left:15px;line-height:1.35}
+.site aside a:hover{border-color:var(--accent)}
+.site nav .toc,.site .mobile{display:none}
+.site main{padding:46px 0 80px;min-width:0}
+.path{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:14px}
+.intro{margin:26px 0;border-bottom:1px solid var(--rule);position:relative;overflow:hidden;padding-bottom:20px}
+.art{padding:10px 0 38px}
+.art>div{width:56%;position:relative;z-index:1}
+.site h1{font-weight:700;font-family:inherit;font-size:clamp(36px,3.8vw,58px);line-height:1.12;letter-spacing:-.045em;margin-bottom:18px}
+.site article .hash-link{color:var(--accent)}
+.site article div[class*=buttonGroup] button{display:inline-flex;min-height:32px;color:white;background:#282e39}
+.intro p{font-size:19px;color:var(--muted);line-height:1.5}
+.relief{position:absolute;right:-5%;width:52%;top:50%;transform:translateY(-50%);color:var(--accent)}
+.site a.cta{width:fit-content;background:var(--accent);color:var(--paper);font-size:15px;font-weight:600;padding:0 18px;border-radius:7px;margin-top:24px}
+.site a.cta:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.site h2{font-size:26px;letter-spacing:-.025em;margin:34px 0 15px;scroll-margin-top:24px}
+.site li{margin:7px 0}
+.site li::marker{color:var(--accent)}
+.site article pre{font:14px/1.65 Consolas,monospace}
+.site article div[class^=codeBlockTitle]{color:#eee;background:#242932}
+.site .next{border-top:1px solid var(--rule);margin-top:40px;padding:24px 0;color:var(--accent);font-weight:600}
+.lab{--paper:#0d151d;--ink:#e5f2f6;--muted:#a1b7c8;--rule:#273a47;--accent:#66e8c4;--soft:#162e33;--laser:#fff56a}
+.lab .layout{grid-template-columns:230px minmax(0,920px);justify-content:center}
+.lab aside,.book aside{display:none}
+.lab nav .toc{display:block;border-top:1px solid var(--rule);margin-top:32px;padding-top:24px}
+.lab .intro{border:1px solid var(--rule);padding:32px;background-image:radial-gradient(#283641 1px,transparent 1px);background-size:15px 15px}
+.lab .path,.lab nav strong,.lab .brand{font-family:Consolas,monospace;color:var(--accent)}
+.lab a,.lab .styles{border-radius:2px!important}
+.lab article code:not(pre code){color:var(--accent);border:0}
+.book{--paper:#fbf8f1;--ink:#262a25;--rule:#dcd6ca;--accent:#af391e;--laser:#182c25;--soft:#f3e8dc;--muted:#645d52}
+.book .layout{display:block;max-width:1050px}
+.book nav{display:flex;gap:20px;border:0;border-bottom:1px solid var(--rule);padding:12px 0;min-height:0;position:static}
+.book nav strong,.book nav a svg{display:none}
+.book main{padding-top:32px}
+.book article,.book .next{max-width:720px;margin-inline:auto}
+.book h1,.book h2,.book article p,.book li,.book .intro p{font-family:Georgia,serif}
+.book h1{font-size:clamp(38px,5vw,74px);font-weight:400}
+.book h2{font-size:30px;font-weight:400}
+.book article{font-size:18px}
+.book .art{padding-block:40px}
+.book .relief{right:0;width:44%}
+.book a.cta{border-radius:0}
+@media(max-width:1200px){
+.guide .layout{grid-template-columns:196px minmax(0,1fr)}
+.guide aside{display:none}
+.guide nav .toc{display:block;margin-top:30px}
+}
+@media(max-width:900px){
+.site .layout{display:block}
+.site .mobile{display:flex;background:none;border:0;cursor:pointer;padding:0 10px}
+.site nav{display:none}
+.site nav.opened{display:block;position:static;min-height:0;border:0;padding:20px}
+.site nav.opened strong{display:block}
+.site main{padding-top:28px}
+.git{margin:0}
+.bar{gap:8px}
+}
+@media(max-width:730px){
+.bar{flex-wrap:wrap;height:auto;padding-block:10px}
+.styles{order:4;width:100%;justify-content:space-evenly}
+.styles a{justify-content:center;padding:0 8px;flex:auto}
+.site .git{margin-left:auto;font-size:0;gap:0;padding-inline:8px}
+.site .art>div{width:100%}
+.site .relief{position:static;transform:none;width:100%;height:155px;margin-top:22px}
+.site .intro{padding:0 0 20px}
+.lab .intro{padding:16px}
+.site article pre{font-size:13px}
+.site .brand{font-size:18px}
+.site .path{font-size:13px}
+.site .version{font-size:12px}
+}

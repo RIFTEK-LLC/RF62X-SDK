@@ -1,0 +1,461 @@
+{
+  "pdf": [
+    "RF62X DESCRIPTION OF PARAMETERS AND COMMANDS.en.pdf",
+    "RF62X-SDK.en.pdf",
+    "RF62X-SDK.ru.pdf"
+  ],
+  "ru": [
+    {
+      "key": "index",
+      "route": "/ru/index/",
+      "home": false,
+      "label": "Оглавление",
+      "title": "Набор программных средств для работы с лазерными сканерами серии RF62X",
+      "lang": "ru",
+      "group": "Подготовка к работе"
+    },
+    {
+      "key": "src/1.getting_started/1.overview",
+      "route": "/",
+      "home": true,
+      "label": "Введение",
+      "title": "Введение",
+      "lang": "ru",
+      "group": "Подготовка к работе"
+    },
+    {
+      "key": "src/1.getting_started/2.compatibility",
+      "route": "/ru/1.getting_started/2.compatibility/",
+      "home": false,
+      "label": "Целевые платформы и совместимость",
+      "title": "Целевые платформы и совместимость",
+      "lang": "ru",
+      "group": "Подготовка к работе"
+    },
+    {
+      "key": "src/1.getting_started/3.preinstall_and_setup",
+      "route": "/ru/1.getting_started/3.preinstall_and_setup/",
+      "home": false,
+      "label": "Предустановка и настройка системы",
+      "title": "Предустановка и настройка системы",
+      "lang": "ru",
+      "group": "Подготовка к работе"
+    },
+    {
+      "key": "src/1.getting_started/4.loading_sdk",
+      "route": "/ru/1.getting_started/4.loading_sdk/",
+      "home": false,
+      "label": "Скачивание проекта",
+      "title": "Скачивание проекта",
+      "lang": "ru",
+      "group": "Подготовка к работе"
+    },
+    {
+      "key": "src/1.getting_started/5.running_sdk_examples",
+      "route": "/ru/1.getting_started/5.running_sdk_examples/",
+      "home": false,
+      "label": "Запуск примеров",
+      "title": "Запуск примеров",
+      "lang": "ru",
+      "group": "Подготовка к работе"
+    },
+    {
+      "key": "src/2.creating_project/_index",
+      "route": "/ru/2.creating_project/intro/",
+      "home": false,
+      "label": "Создание проекта",
+      "title": "Создание проекта",
+      "lang": "ru",
+      "group": "Создание проекта"
+    },
+    {
+      "key": "src/2.creating_project/cpp",
+      "route": "/ru/2.creating_project/cpp/",
+      "home": false,
+      "label": "Создание проекта C/C++",
+      "title": "Создание проекта C/C++",
+      "lang": "ru",
+      "group": "Создание проекта"
+    },
+    {
+      "key": "src/2.creating_project/csharp",
+      "route": "/ru/2.creating_project/csharp/",
+      "home": false,
+      "label": "Создание проекта C#",
+      "title": "Создание проекта C#",
+      "lang": "ru",
+      "group": "Создание проекта"
+    },
+    {
+      "key": "src/2.creating_project/python",
+      "route": "/ru/2.creating_project/python/",
+      "home": false,
+      "label": "Создание проекта Python",
+      "title": "Создание проекта Python",
+      "lang": "ru",
+      "group": "Создание проекта"
+    },
+    {
+      "key": "src/3.sdk_compilation/RF62XCore",
+      "route": "/ru/3.sdk_compilation/rf62xcore/",
+      "home": false,
+      "label": "Компиляция «ядра»",
+      "title": "Компиляция «ядра»",
+      "lang": "ru",
+      "group": "Сборка SDK"
+    },
+    {
+      "key": "src/3.sdk_compilation/RF62XSDK_c",
+      "route": "/ru/3.sdk_compilation/rf62xsdk_c/",
+      "home": false,
+      "label": "Компиляция «обёртки» на C",
+      "title": "Компиляция «обёртки» на C",
+      "lang": "ru",
+      "group": "Сборка SDK"
+    },
+    {
+      "key": "src/3.sdk_compilation/RF62XSDK_cpp",
+      "route": "/ru/3.sdk_compilation/rf62xsdk_cpp/",
+      "home": false,
+      "label": "Компиляция «обёртки» на C++",
+      "title": "Компиляция «обёртки» на C++",
+      "lang": "ru",
+      "group": "Сборка SDK"
+    },
+    {
+      "key": "src/3.sdk_compilation/RF62XSDK_csharp",
+      "route": "/ru/3.sdk_compilation/rf62xsdk_csharp/",
+      "home": false,
+      "label": "Компиляция «обёртки» на C#",
+      "title": "Компиляция «обёртки» на C#",
+      "lang": "ru",
+      "group": "Сборка SDK"
+    },
+    {
+      "key": "src/4.api_description/rf62Xcore",
+      "route": "/ru/4.api_description/rf62xcore/",
+      "home": false,
+      "label": "API «ядра» на C",
+      "title": "API «ядра» на C",
+      "lang": "ru",
+      "group": "API · Core"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_c/_index",
+      "route": "/ru/4.api_description/rf62xsdk_c/intro/",
+      "home": false,
+      "label": "Интерфейс «обёртки» на C",
+      "title": "Интерфейс «обёртки» на C",
+      "lang": "ru",
+      "group": "API · C"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_c/init_sdk",
+      "route": "/ru/4.api_description/rf62xsdk_c/init_sdk/",
+      "home": false,
+      "label": "Инициализация SDK",
+      "title": "Инициализация SDK",
+      "lang": "ru",
+      "group": "API · C"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_c/rf627old",
+      "route": "/ru/4.api_description/rf62xsdk_c/rf627old/",
+      "home": false,
+      "label": "Интерфейс работы со сканерами серии RF627 v20.x.x.x",
+      "title": "Интерфейс работы со сканерами серии RF627 v20.x.x.x",
+      "lang": "ru",
+      "group": "API · C"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_c/rf627smart",
+      "route": "/ru/4.api_description/rf62xsdk_c/rf627smart/",
+      "home": false,
+      "label": "RF62X Smart",
+      "title": "RF62X Smart",
+      "lang": "ru",
+      "group": "API · C"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_c/profile2d",
+      "route": "/ru/4.api_description/rf62xsdk_c/profile2d/",
+      "home": false,
+      "label": "Структура rf627_profile2D_t",
+      "title": "Структура rf627_profile2D_t",
+      "lang": "ru",
+      "group": "API · C"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_cpp/_index",
+      "route": "/ru/4.api_description/rf62xsdk_cpp/intro/",
+      "home": false,
+      "label": "Интерфейс «обёртки» на C++",
+      "title": "Интерфейс «обёртки» на C++",
+      "lang": "ru",
+      "group": "API · C++"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_cpp/init_sdk",
+      "route": "/ru/4.api_description/rf62xsdk_cpp/init_sdk/",
+      "home": false,
+      "label": "Инициализация SDK",
+      "title": "Инициализация SDK",
+      "lang": "ru",
+      "group": "API · C++"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_cpp/rf627old",
+      "route": "/ru/4.api_description/rf62xsdk_cpp/rf627old/",
+      "home": false,
+      "label": "Класс rf627old",
+      "title": "Класс rf627old",
+      "lang": "ru",
+      "group": "API · C++"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_cpp/rf627smart",
+      "route": "/ru/4.api_description/rf62xsdk_cpp/rf627smart/",
+      "home": false,
+      "label": "Класс rf627smart",
+      "title": "Класс rf627smart",
+      "lang": "ru",
+      "group": "API · C++"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_cpp/profile2d",
+      "route": "/ru/4.api_description/rf62xsdk_cpp/profile2d/",
+      "home": false,
+      "label": "Класс profile2D",
+      "title": "Класс profile2D",
+      "lang": "ru",
+      "group": "API · C++"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_cpp/types",
+      "route": "/ru/4.api_description/rf62xsdk_cpp/types/",
+      "home": false,
+      "label": "Классы данных",
+      "title": "Классы данных",
+      "lang": "ru",
+      "group": "API · C++"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_csharp/_index",
+      "route": "/ru/4.api_description/rf62xsdk_csharp/intro/",
+      "home": false,
+      "label": "Интерфейс «обёртки» на C#",
+      "title": "Интерфейс «обёртки» на C#",
+      "lang": "ru",
+      "group": "API · C#"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_csharp/init_sdk",
+      "route": "/ru/4.api_description/rf62xsdk_csharp/init_sdk/",
+      "home": false,
+      "label": "Инициализация SDK",
+      "title": "Инициализация SDK",
+      "lang": "ru",
+      "group": "API · C#"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_csharp/rf627old",
+      "route": "/ru/4.api_description/rf62xsdk_csharp/rf627old/",
+      "home": false,
+      "label": "Класс rf627old",
+      "title": "Класс rf627old",
+      "lang": "ru",
+      "group": "API · C#"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_csharp/rf627smart",
+      "route": "/ru/4.api_description/rf62xsdk_csharp/rf627smart/",
+      "home": false,
+      "label": "Класс rf627smart",
+      "title": "Класс rf627smart",
+      "lang": "ru",
+      "group": "API · C#"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_csharp/profile2d",
+      "route": "/ru/4.api_description/rf62xsdk_csharp/profile2d/",
+      "home": false,
+      "label": "Класс Profile2D",
+      "title": "Класс Profile2D",
+      "lang": "ru",
+      "group": "API · C#"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_csharp/types",
+      "route": "/ru/4.api_description/rf62xsdk_csharp/types/",
+      "home": false,
+      "label": "Параметры и перечисления",
+      "title": "Параметры и перечисления",
+      "lang": "ru",
+      "group": "API · C#"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_python/_index",
+      "route": "/ru/4.api_description/rf62xsdk_python/intro/",
+      "home": false,
+      "label": "API «обёртки» на Python",
+      "title": "API «обёртки» на Python",
+      "lang": "ru",
+      "group": "API · Python"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_python/init_sdk",
+      "route": "/ru/4.api_description/rf62xsdk_python/init_sdk/",
+      "home": false,
+      "label": "Инициализация SDK",
+      "title": "Инициализация SDK",
+      "lang": "ru",
+      "group": "API · Python"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_python/rf627_Error",
+      "route": "/ru/4.api_description/rf62xsdk_python/rf627_error/",
+      "home": false,
+      "label": "rf627_Error · архив",
+      "title": "Класс rf627_Error",
+      "lang": "ru",
+      "group": "API · Python"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_python/rf627old",
+      "route": "/ru/4.api_description/rf62xsdk_python/rf627old/",
+      "home": false,
+      "label": "rf627_device · архив",
+      "title": "Класс rf627_device",
+      "lang": "ru",
+      "group": "API · Python"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_python/rf62Xsdk_python",
+      "route": "/ru/4.api_description/rf62xsdk_python/rf62xsdk_python/",
+      "home": false,
+      "label": "Модуль PYSDK_SMART",
+      "title": "Модуль PYSDK_SMART",
+      "lang": "ru",
+      "group": "API · Python"
+    },
+    {
+      "key": "src/4.api_description/rf62Xsdk_python/profile2d",
+      "route": "/ru/4.api_description/rf62xsdk_python/profile2d/",
+      "home": false,
+      "label": "Словарь профиля",
+      "title": "Словарь профиля",
+      "lang": "ru",
+      "group": "API · Python"
+    },
+    {
+      "key": "src/additional_info",
+      "route": "/ru/additional_info/",
+      "home": false,
+      "label": "Дополнительная информация",
+      "title": "Дополнительная информация",
+      "lang": "ru",
+      "group": "Приложение"
+    },
+    {
+      "key": "src/tutorial/rf62Xsdk_c",
+      "route": "/ru/tutorial/rf62xsdk_c/",
+      "home": false,
+      "label": "Примеры для C",
+      "title": "Примеры для C",
+      "lang": "ru",
+      "group": "Примеры"
+    },
+    {
+      "key": "src/tutorial/rf62Xsdk_cpp",
+      "route": "/ru/tutorial/rf62xsdk_cpp/",
+      "home": false,
+      "label": "Примеры для C++",
+      "title": "Примеры для C++",
+      "lang": "ru",
+      "group": "Примеры"
+    },
+    {
+      "key": "src/tutorial/rf62Xsdk_csharp",
+      "route": "/ru/tutorial/rf62xsdk_csharp/",
+      "home": false,
+      "label": "Примеры для С#",
+      "title": "Примеры для С#",
+      "lang": "ru",
+      "group": "Примеры"
+    },
+    {
+      "key": "src/tutorial/rf62Xsdk_labview",
+      "route": "/ru/tutorial/rf62xsdk_labview/",
+      "home": false,
+      "label": "Примеры для LabVIEW",
+      "title": "Примеры для LabVIEW",
+      "lang": "ru",
+      "group": "Примеры"
+    },
+    {
+      "key": "src/tutorial/rf62Xsdk_matlab",
+      "route": "/ru/tutorial/rf62xsdk_matlab/",
+      "home": false,
+      "label": "Примеры для MatLab",
+      "title": "Примеры для MatLab",
+      "lang": "ru",
+      "group": "Примеры"
+    },
+    {
+      "key": "src/tutorial/rf62Xsdk_python",
+      "route": "/ru/tutorial/rf62xsdk_python/",
+      "home": false,
+      "label": "Примеры для Python",
+      "title": "Примеры для Python",
+      "lang": "ru",
+      "group": "Примеры"
+    }
+  ],
+  "en": [
+    {
+      "key": "index",
+      "route": "/en/index/",
+      "home": false,
+      "label": "Contents",
+      "title": "Welcome to RF62X-SDK's documentation!",
+      "lang": "en",
+      "group": "Documentation"
+    },
+    {
+      "key": "overview",
+      "route": "/en/",
+      "home": true,
+      "label": "Overview",
+      "title": "Overview",
+      "lang": "en",
+      "group": "Documentation"
+    },
+    {
+      "key": "getting_started",
+      "route": "/en/getting_started/",
+      "home": false,
+      "label": "Getting Started",
+      "title": "Getting Started",
+      "lang": "en",
+      "group": "Documentation"
+    },
+    {
+      "key": "rf62X_core",
+      "route": "/en/rf62x_core/",
+      "home": false,
+      "label": "RF62X Core",
+      "title": "RF62X Core",
+      "lang": "en",
+      "group": "Documentation"
+    },
+    {
+      "key": "rf62X_wrappers",
+      "route": "/en/rf62x_wrappers/",
+      "home": false,
+      "label": "RF62X Wrappers",
+      "title": "RF62X Wrappers",
+      "lang": "en",
+      "group": "Documentation"
+    }
+  ]
+}

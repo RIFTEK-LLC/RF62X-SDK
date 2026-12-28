@@ -1,0 +1,20 @@
+{
+  "name": "rf62x-docs-preview",
+  "private": true,
+  "scripts": {
+    "build": "docusaurus build",
+    "start": "docusaurus start --no-open --host 127.0.0.1 --port 6270",
+    "serve": "docusaurus serve --no-open --host 127.0.0.1 --port 6270"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@fontsource-variable/ibm-plex-sans": "^5.2.0",
+    "@mdx-js/react": "^3.0.0",
+    "lucide-react": "0.544.0",
+    "prism-react-renderer": "^2.4.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "0.180.0"
+  }
+}
