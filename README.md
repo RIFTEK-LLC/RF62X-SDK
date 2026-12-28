@@ -21,7 +21,9 @@
 
 # OVERVIEW
 
-**RF62X-SDK** a Software Development Kit for work with laser scanners series RF62X (RF627 v20.X.X.X, RF627 v2.X.X, RF629 v2.X.X) manufactured by RIFTEK LLC.
+**RF62X-SDK** is a set of libraries for developing applications that work with RIFTEK RF62X series laser scanners.
+
+See [Scanner compatibility](https://riftek-llc.github.io/RF62X-SDK/en/getting_started/#scanner-compatibility) for examples of scanner models and firmware versions.
 
 The RF62X-SDK consists of two parts:
 * **RF62X-Core** - a «Core» library with a basic functions and types for working

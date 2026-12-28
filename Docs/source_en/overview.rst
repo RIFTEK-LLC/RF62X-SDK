@@ -2,10 +2,9 @@
 Overview
 *******************************************************************************
 
-**RF627X SDK** is a library that supports rapid development of software 
-that deals with scanners series RF62X (RF627-old, RF627-smart).
+**RF62X-SDK** is a set of libraries for developing applications that work with RIFTEK RF62X series laser scanners.
 
-The RF627X SDK consist of two parts:
+RF62X-SDK consists of two parts:
 
 -   **RF62X CORE** is the main library with basic functionality for work with 
     scanners and platform dependent methods (such as memory, network, output/input 

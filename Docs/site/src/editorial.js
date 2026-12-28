@@ -21,7 +21,7 @@ function contents(doc,menu){
 }
 
 const intro=sections('Введение',
- 'RF62X-SDK — набор библиотек для работы с лазерными сканерами РФ627 и РФ629 компании РИФТЭК. С помощью SDK приложение находит сканеры в сети, получает профили поверхности и управляет параметрами измерений.',[
+ 'RF62X-SDK — набор библиотек для разработки программного обеспечения, предназначенного для работы с лазерными сканерами серии РФ62Х производства компании РИФТЭК. С помощью SDK приложение находит сканеры в сети, получает профили поверхности и управляет параметрами измерений.',[
  ['id3','Архитектура SDK',`
  <p><strong>RF62X-Core</strong> — ядро на C99. Оно определяет типы данных и функции обмена со сканером. При прямом подключении ядра нужно реализовать работу с памятью, сетью и вводом-выводом для своей платформы.</p>
  <p><strong>RF62X-Wrappers</strong> — обёртки над ядром. В них уже реализованы платформозависимые функции. В руководстве описаны интерфейсы для C, C++, C# и Python, а также приведены примеры для LabVIEW и MATLAB.</p>`],
@@ -35,7 +35,7 @@ const intro=sections('Введение',
  <li><strong>Запись профилей.</strong> Сохранение последовательности профилей в памяти сканера и загрузка дампа на компьютер.</li>
  <li><strong>Настройка.</strong> Чтение и изменение параметров, запись и сохранение калибровочной таблицы.</li>
  <li><strong>Управление устройством.</strong> Поиск сканеров, перезагрузка и сброс, обмен данными с периферией.</li></ul>
- <p>Для обмена по UDP сканеры RF627 v20.x.x.x используют RF627-Protocol, а RF627 и RF629 v2.x.x — RF62X-Protocol.</p>`],
+`],
  ['id6','Изменения по версиям','<p>Изменения и файлы библиотек сгруппированы по версиям в <a href="https://github.com/RIFTEK-LLC/RF62X-SDK/releases">истории выпусков RF62X-SDK</a>.</p>']
 ]);
 intro.body='<span id="id1"></span><span id="id2"></span>'+intro.body;
@@ -48,7 +48,7 @@ function original(doc,menu){
  if(doc.key==='index')return {...doc,...contents(doc,menu)};
  if(doc.lang==='en'){
   if(!doc.home)return doc;
-  return {...doc,lead:'RF62X-SDK lets applications discover RF627 laser scanners, read profiles and configure device parameters.',body:doc.body.replace('The RF627X SDK consist of two parts:', 'The SDK has two layers:')};
+  return {...doc,lead:'RF62X-SDK is a set of libraries for developing applications that work with RIFTEK RF62X series laser scanners.',body:doc.body.replace('The RF627X SDK consist of two parts:', 'The SDK has two layers:')};
  }
  if(doc.home)return {...doc,...intro};
  let body=doc.body;
