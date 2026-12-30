@@ -9,13 +9,25 @@ function englishManual({siteConfig}) {
   name: 'rf-english-manual',
   async contentLoaded({actions: {addRoute, createData}}) {
    for (const page of ru) {
+    const translated = en.find(item => item.key === page.key);
+    if (page.component) {
+     for (const entry of [page, translated]) {
+      const source = await createData(entry.lang + '-' + entry.component + '.json',
+       JSON.stringify({...entry, body:'', toc:[]}));
+      addRoute({
+       path: siteConfig.baseUrl + entry.route.slice(1),
+       component: '@site/src/' + entry.component + '.jsx', exact: true, modules: {source}
+      });
+     }
+     continue;
+    }
     const file = 'ru-' + page.key.replaceAll('/', '-') + '.json';
     const input = path.join(__dirname, 'src/manual', file);
     // Profile and data class pages are generated entirely from SDK metadata.
     const source = fs.existsSync(input) ? input :
       await createData(file, JSON.stringify({...page, body:'', toc:[]}));
     addRoute({
-     path: siteConfig.baseUrl + en.find(item => item.key === page.key).route.slice(1),
+     path: siteConfig.baseUrl + translated.route.slice(1),
      component: '@site/src/English.jsx', exact: true, modules: {source}
     });
    }

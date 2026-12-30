@@ -13,6 +13,7 @@ import Profile from './Profile';
 import './manual.css';
 import './syntax.css';
 const catalog={ru:manual.ru,en};
+const navigation={ru:manual.ru.filter(page=>!page.hidden),en:en.filter(page=>!page.hidden)};
 
 
 function Contents({toc,ru}){
@@ -73,11 +74,12 @@ function Splitter({right=false,ru}){
    onLostPointerCapture={()=>{if(drag.current&&width!==drag.current.width)save(width);drag.current=null}}/>
 }
 
-export default function Manual({doc:source,english=false}){
+export default function Manual({doc:source,english=false,children,sidePanel,titleInPath=false}){
  const history=useHistory();
  // A static page has no URL fragment. Read it only after hydration.
  const [hash,setHash]=useState('');
  const doc=React.useMemo(()=>{
+  if(source.component)return source;
   const original=edit(source,catalog.ru);
   return english ? englishPage(original) : original;
  },[source,english]);
@@ -88,7 +90,7 @@ export default function Manual({doc:source,english=false}){
  const local=path=>base+path.replace(/^\//,'');
  const content=React.useMemo(()=>withCopyButtons(body.replace(/(\s(?:href|src)=["'])\/(?!\/)/g,'$1'+base),ru),[body,base,ru]);
  const alternate=catalog[ru?'en':'ru'].find(page=>page.key===doc.key);
- const list=catalog[lang],index=list.findIndex(x=>x.route===route);
+ const list=navigation[lang],index=list.findIndex(x=>x.route===route);
  const groups=Array.from(new Set(list.map(x=>x.group)));
  const first=list.find(x=>x.home);
  beforePaint(()=>{
@@ -152,14 +154,18 @@ export default function Manual({doc:source,english=false}){
  </nav>
  <Splitter ru={ru}/>
  <main>
- <div className="path">{t('Документация','Documentation')} <ChevronRight/>{group}</div>
+ <div className={titleInPath?'path path-with-title':'path'}>
+  {t('Документация','Documentation')} <ChevronRight/>{group}
+  {titleInPath&&<h1 aria-current="page"><ChevronRight/>{title}</h1>}
+ </div>
  {home&&<div className="intro art trial plot"><div><h1>RF62X-SDK</h1><p>{doc.lead}</p>
  </div><Profile ru={ru}/></div>}
- <article className="markdown" lang={lang} dangerouslySetInnerHTML={{__html:content}}/>
+ {children ? <article className="markdown appendix" lang={lang}>{children}</article> :
+ <article className="markdown" lang={lang} dangerouslySetInnerHTML={{__html:content}}/>}
  <div className="pager">{index>0&&<a href={local(list[index-1].route)}><ArrowLeft/>{list[index-1].label}</a>}
- {index<list.length-1&&<a href={local(list[index+1].route)}>{list[index+1].label}<ArrowRight/></a>}</div>
+ {index>=0&&index<list.length-1&&<a href={local(list[index+1].route)}>{list[index+1].label}<ArrowRight/></a>}</div>
  </main>
  <Splitter right ru={ru}/>
- <aside>{toc.length>0&&<Contents key={route} toc={toc} ru={ru}/>}</aside>
+ <aside>{sidePanel ?? (toc.length>0&&<Contents key={route} toc={toc} ru={ru}/>)}</aside>
  </div></div>
 }

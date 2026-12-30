@@ -343,8 +343,27 @@
       "group": "API · Python"
     },
     {
+      "key": "src/parameters",
+      "route": "/ru/parameters/",
+      "label": "Параметры устройства",
+      "title": "Параметры устройства",
+      "lang": "ru",
+      "group": "Приложение",
+      "component": "Parameters"
+    },
+    {
+      "key": "src/profile-format",
+      "route": "/ru/profile-format/",
+      "label": "Формат профиля",
+      "title": "Формат профиля",
+      "lang": "ru",
+      "group": "Приложение",
+      "component": "ProfileFormat"
+    },
+    {
       "key": "src/additional_info",
       "route": "/ru/additional_info/",
+      "hidden": true,
       "home": false,
       "label": "Дополнительная информация",
       "title": "Дополнительная информация",

@@ -10,7 +10,7 @@ const core='https://github.com/RIFTEK-LLC/RF62X-Core/blob/87486015a90c5c425f777b
 const link=(url,label)=>'<a href="'+url+'">'+label+'</a>';
 const p=s=>'<p>'+s+'</p>';
 const release=link(repo+'/releases/tag/'+tag,'RF62X-SDK 2.29.1');
-function code(lang,s){
+export function code(lang,s){
  const grammar=Prism.languages[lang==='cs'?'clike':lang]||Prism.languages.plain;
  return '<div class="highlight"><pre>'+Prism.highlight(s,grammar,lang)+'</pre></div>';
 }
