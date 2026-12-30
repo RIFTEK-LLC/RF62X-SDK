@@ -44,6 +44,321 @@ namespace SDK
                 FreeAdapterAddresses();
             }
 
+            // Both scanner families return a borrowed parameter. Copy it while the cache is locked.
+            private static dynamic ReadParameter(scanner_base_t* scanner, System.Threading.Mutex mutex, string nameKey)
+            {
+                if (nameKey == null)
+                    throw new ArgumentNullException(nameof(nameKey));
+                byte[] bytes = Encoding.ASCII.GetBytes(nameKey + "\0");
+                mutex.WaitOne();
+                try
+                {
+                    parameter_t* param;
+                    // The core only needs the name during get_parameter.
+                    fixed (byte* name = bytes)
+                    {
+                        param = get_parameter(scanner, name);
+                    }
+                    if (param != null)
+                        switch (Marshal.PtrToStringAnsi((IntPtr)param->_base.type))
+                        {
+                            case "unkn_t":
+                                {
+                                    break;
+                                }
+                            case "set_t":
+                            case "uint32_t":
+                                {
+                                    List<Parameter<uint>.ValuesEnum> valEnum = new List<Parameter<uint>.ValuesEnum>();
+                                    if (param->val_uint->enumValues != null)
+                                        for (int i = 0; i < param->val_uint->enumValues->recCount; i++)
+                                            valEnum.Add(
+                                                new Parameter<uint>.ValuesEnum(
+                                                    (uint)param->val_uint->enumValues->rec[i].value,
+                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].label),
+                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].key)));
+
+                                    Parameter<uint> result = new Parameter<uint>(
+                                        param,
+                                        param->val_uint->min,
+                                        param->val_uint->max,
+                                        1,
+                                        1,
+                                        param->val_uint->defValue,
+                                        valEnum,
+                                        param->val_uint->step,
+                                        param->val_uint->value);
+                                    return result;
+                                }
+                            case "uint64_t":
+                                {
+                                    List<Parameter<ulong>.ValuesEnum> valEnum = new List<Parameter<ulong>.ValuesEnum>();
+                                    if (param->val_uint64->enumValues != null)
+                                        for (int i = 0; i < param->val_uint64->enumValues->recCount; i++)
+                                            valEnum.Add(
+                                                new Parameter<ulong>.ValuesEnum(
+                                                    (ulong)param->val_uint64->enumValues->rec[i].value,
+                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint64->enumValues->rec[i].label),
+                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint64->enumValues->rec[i].key)));
+
+                                    Parameter<ulong> result = new Parameter<ulong>(
+                                        param,
+                                        param->val_uint64->min,
+                                        param->val_uint64->max,
+                                        1,
+                                        1,
+                                        param->val_uint64->defValue,
+                                        valEnum,
+                                        param->val_uint64->step,
+                                        param->val_uint64->value);
+                                    return result;
+                                }
+                            case "int32_t":
+                                {
+                                    List<Parameter<int>.ValuesEnum> valEnum = new List<Parameter<int>.ValuesEnum>();
+                                    if (param->val_int->enumValues != null)
+                                        for (int i = 0; i < param->val_int->enumValues->recCount; i++)
+                                            valEnum.Add(
+                                                new Parameter<int>.ValuesEnum(
+                                                    (int)param->val_int->enumValues->rec[i].value,
+                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_int->enumValues->rec[i].label),
+                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_int->enumValues->rec[i].key)));
+
+                                    Parameter<int> result = new Parameter<int>(
+                                        param,
+                                        param->val_int->min,
+                                        param->val_int->max,
+                                        1,
+                                        1,
+                                        param->val_int->defValue,
+                                        valEnum,
+                                        param->val_int->step,
+                                        param->val_int->value);
+                                    return result;
+                                }
+                            case "int64_t":
+                                {
+                                    List<Parameter<long>.ValuesEnum> valEnum = new List<Parameter<long>.ValuesEnum>();
+                                    if (param->val_int64->enumValues != null)
+                                        for (int i = 0; i < param->val_int64->enumValues->recCount; i++)
+                                            valEnum.Add(
+                                                new Parameter<long>.ValuesEnum(
+                                                    (long)param->val_int64->enumValues->rec[i].value,
+                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_int64->enumValues->rec[i].label),
+                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_int64->enumValues->rec[i].key)));
+
+                                    Parameter<long> result = new Parameter<long>(
+                                        param,
+                                        param->val_int64->min,
+                                        param->val_int64->max,
+                                        1,
+                                        1,
+                                        param->val_int64->defValue,
+                                        valEnum,
+                                        param->val_int64->step,
+                                        param->val_int64->value);
+                                    return result;
+                                }
+                            case "float_t":
+                                {
+                                    Parameter<float> result = new Parameter<float>(
+                                        param,
+                                        param->val_flt->min,
+                                        param->val_flt->max,
+                                        1,
+                                        1,
+                                        param->val_flt->defValue,
+                                        null,
+                                        param->val_flt->step,
+                                        param->val_flt->value);
+                                    return result;
+                                }
+                            case "double_t":
+                                {
+                                    Parameter<double> result = new Parameter<double>(
+                                        param,
+                                        param->val_dbl->min,
+                                        param->val_dbl->max,
+                                        1,
+                                        1,
+                                        param->val_dbl->defValue,
+                                        null,
+                                        param->val_dbl->step,
+                                        param->val_dbl->value);
+                                    return result;
+                                }
+                            case "u32_arr_t":
+                                {
+                                    List<uint> defValue = new List<uint>();
+                                    for (int i = 0; i < param->arr_uint->defCount; i++)
+                                    {
+                                        defValue.Add(param->arr_uint->defValue[i]);
+                                    }
+                                    List<uint> value = new List<uint>();
+                                    for (int i = 0; i < param->arr_uint->count; i++)
+                                    {
+                                        value.Add(param->arr_uint->value[i]);
+                                    }
+                                    Parameter<List<uint>> result = new Parameter<List<uint>>(
+                                       param,
+                                       param->arr_uint->min,
+                                       param->arr_uint->max,
+                                       param->arr_uint->maxCount,
+                                       param->arr_uint->defCount,
+                                       defValue,
+                                       null,
+                                       param->arr_uint->step,
+                                       value);
+                                    return result;
+                                }
+                            case "u64_arr_t":
+                                {
+                                    List<ulong> defValue = new List<ulong>();
+                                    for (int i = 0; i < param->arr_uint64->defCount; i++)
+                                    {
+                                        defValue.Add(param->arr_uint64->defValue[i]);
+                                    }
+                                    List<ulong> value = new List<ulong>();
+                                    for (int i = 0; i < param->arr_uint64->count; i++)
+                                    {
+                                        value.Add(param->arr_uint64->value[i]);
+                                    }
+                                    Parameter<List<ulong>> result = new Parameter<List<ulong>>(
+                                       param,
+                                       param->arr_uint64->min,
+                                       param->arr_uint64->max,
+                                       param->arr_uint64->maxCount,
+                                       param->arr_uint64->defCount,
+                                       defValue,
+                                       null,
+                                       param->arr_uint64->step,
+                                       value);
+                                    return result;
+                                }
+                            case "i32_arr_t":
+                                {
+                                    List<int> defValue = new List<int>();
+                                    for (int i = 0; i < param->arr_int->defCount; i++)
+                                    {
+                                        defValue.Add(param->arr_int->defValue[i]);
+                                    }
+                                    List<int> value = new List<int>();
+                                    for (int i = 0; i < param->arr_int->count; i++)
+                                    {
+                                        value.Add(param->arr_int->value[i]);
+                                    }
+                                    Parameter<List<int>> result = new Parameter<List<int>>(
+                                       param,
+                                       param->arr_int->min,
+                                       param->arr_int->max,
+                                       param->arr_int->maxCount,
+                                       param->arr_int->defCount,
+                                       defValue,
+                                       null,
+                                       param->arr_int->step,
+                                       value);
+                                    return result;
+                                }
+                            case "i64_arr_t":
+                                {
+                                    List<long> defValue = new List<long>();
+                                    for (int i = 0; i < param->arr_int64->defCount; i++)
+                                    {
+                                        defValue.Add(param->arr_int64->defValue[i]);
+                                    }
+                                    List<long> value = new List<long>();
+                                    for (int i = 0; i < param->arr_int64->count; i++)
+                                    {
+                                        value.Add(param->arr_int64->value[i]);
+                                    }
+                                    Parameter<List<long>> result = new Parameter<List<long>>(
+                                       param,
+                                       param->arr_int64->min,
+                                       param->arr_int64->max,
+                                       param->arr_int64->maxCount,
+                                       param->arr_int64->defCount,
+                                       defValue,
+                                       null,
+                                       param->arr_int64->step,
+                                       value);
+                                    return result;
+                                }
+                            case "flt_array_t":
+                                {
+                                    List<float> defValue = new List<float>();
+                                    for (int i = 0; i < param->arr_flt->defCount; i++)
+                                    {
+                                        defValue.Add(param->arr_flt->defValue[i]);
+                                    }
+                                    List<float> value = new List<float>();
+                                    for (int i = 0; i < param->arr_flt->count; i++)
+                                    {
+                                        value.Add(param->arr_flt->value[i]);
+                                    }
+                                    Parameter<List<float>> result = new Parameter<List<float>>(
+                                       param,
+                                       param->arr_flt->min,
+                                       param->arr_flt->max,
+                                       param->arr_flt->maxCount,
+                                       param->arr_flt->defCount,
+                                       defValue,
+                                       null,
+                                       param->arr_flt->step,
+                                       value);
+                                    return result;
+                                }
+                            case "dbl_array_t":
+                                {
+                                    List<double> defValue = new List<double>();
+                                    for (int i = 0; i < param->arr_dbl->defCount; i++)
+                                    {
+                                        defValue.Add(param->arr_dbl->defValue[i]);
+                                    }
+                                    List<double> value = new List<double>();
+                                    for (int i = 0; i < param->arr_dbl->count; i++)
+                                    {
+                                        value.Add(param->arr_dbl->value[i]);
+                                    }
+                                    Parameter<List<double>> result = new Parameter<List<double>>(
+                                       param,
+                                       param->arr_dbl->min,
+                                       param->arr_dbl->max,
+                                       param->arr_dbl->maxCount,
+                                       param->arr_dbl->defCount,
+                                       defValue,
+                                       null,
+                                       param->arr_dbl->step,
+                                       value);
+                                    return result;
+                                }
+                            case "string_t":
+                                {
+                                    Parameter<string> result = new Parameter<string>(
+                                        param,
+                                        "0",
+                                        param->val_str->maxLen.ToString(),
+                                        1,
+                                        1,
+                                        Marshal.PtrToStringAnsi((IntPtr)(param->val_str->defValue)),
+                                        null,
+                                        "",
+                                        Marshal.PtrToStringAnsi((IntPtr)(param->val_str->value)));
+                                    return result;
+                                }
+                            default:
+                                {
+                                    return null;
+                                }
+                        }
+
+                    return null;
+                }
+                finally
+                {
+                    mutex.ReleaseMutex();
+                }
+            }
+
             /// <summary>
             /// RF627smart - This class is the main interface for working with RF62X-smart series scanners.
             /// </summary>
@@ -543,322 +858,7 @@ namespace SDK
                 /// <returns>param on success, else - null</returns>
                 public dynamic GetParam(string nameKey)
                 {
-                    this.paramMutex.WaitOne();
-
-                    byte[] bytes = Encoding.ASCII.GetBytes(nameKey);
-                    IntPtr unmanagedPointer = Marshal.AllocHGlobal(bytes.Length);
-                    Marshal.Copy(bytes, 0, unmanagedPointer, bytes.Length);
-
-                    parameter_t* param = get_parameter((scanner_base_t*)scannerBase, (byte*)unmanagedPointer);
-                    if (param != null)
-                        switch (Marshal.PtrToStringAnsi((IntPtr)param->_base.type))
-                        {
-                            case "unkn_t":
-                                {
-                                    this.paramMutex.ReleaseMutex();
-                                    break;
-                                }
-                            case "uint32_t":
-                                {
-                                    List<Parameter<uint>.ValuesEnum> valEnum = new List<Parameter<uint>.ValuesEnum>();
-                                    if (param->val_uint->enumValues != null)
-                                        for (int i = 0; i < param->val_uint->enumValues->recCount; i++)
-                                            valEnum.Add(
-                                                new Parameter<uint>.ValuesEnum(
-                                                    (uint)param->val_uint->enumValues->rec[i].value,
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].label),
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].key)));
-
-                                    Parameter<uint> result = new Parameter<uint>(
-                                        param,
-                                        param->val_uint->min,
-                                        param->val_uint->max,
-                                        1,
-                                        1,
-                                        param->val_uint->defValue,
-                                        valEnum,
-                                        param->val_uint->step,
-                                        param->val_uint->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "uint64_t":
-                                {
-                                    List<Parameter<ulong>.ValuesEnum> valEnum = new List<Parameter<ulong>.ValuesEnum>();
-                                    if (param->val_uint64->enumValues != null)
-                                        for (int i = 0; i < param->val_uint64->enumValues->recCount; i++)
-                                            valEnum.Add(
-                                                new Parameter<ulong>.ValuesEnum(
-                                                    (ulong)param->val_uint->enumValues->rec[i].value,
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].label),
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].key)));
-
-                                    Parameter<ulong> result = new Parameter<ulong>(
-                                        param,
-                                        param->val_uint64->min,
-                                        param->val_uint64->max,
-                                        1,
-                                        1,
-                                        param->val_uint64->defValue,
-                                        valEnum,
-                                        param->val_uint64->step,
-                                        param->val_uint64->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "int32_t":
-                                {
-                                    List<Parameter<int>.ValuesEnum> valEnum = new List<Parameter<int>.ValuesEnum>();
-                                    if (param->val_int->enumValues != null)
-                                        for (int i = 0; i < param->val_int->enumValues->recCount; i++)
-                                            valEnum.Add(
-                                                new Parameter<int>.ValuesEnum(
-                                                    (int)param->val_uint->enumValues->rec[i].value,
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].label),
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].key)));
-
-                                    Parameter<int> result = new Parameter<int>(
-                                        param,
-                                        param->val_int->min,
-                                        param->val_int->max,
-                                        1,
-                                        1,
-                                        param->val_int->defValue,
-                                        valEnum,
-                                        param->val_int->step,
-                                        param->val_int->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "int64_t":
-                                {
-                                    List<Parameter<long>.ValuesEnum> valEnum = new List<Parameter<long>.ValuesEnum>();
-                                    if (param->val_int64->enumValues != null)
-                                        for (int i = 0; i < param->val_int64->enumValues->recCount; i++)
-                                            valEnum.Add(
-                                                new Parameter<long>.ValuesEnum(
-                                                    (long)param->val_uint->enumValues->rec[i].value,
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].label),
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].key)));
-
-                                    Parameter<long> result = new Parameter<long>(
-                                        param,
-                                        param->val_int64->min,
-                                        param->val_int64->max,
-                                        1,
-                                        1,
-                                        param->val_int64->defValue,
-                                        valEnum,
-                                        param->val_int64->step,
-                                        param->val_int64->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "float_t":
-                                {
-                                    Parameter<float> result = new Parameter<float>(
-                                        param,
-                                        param->val_flt->min,
-                                        param->val_flt->max,
-                                        1,
-                                        1,
-                                        param->val_flt->defValue,
-                                        null,
-                                        param->val_flt->step,
-                                        param->val_flt->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "double_t":
-                                {
-                                    Parameter<double> result = new Parameter<double>(
-                                        param,
-                                        param->val_dbl->min,
-                                        param->val_dbl->max,
-                                        1,
-                                        1,
-                                        param->val_dbl->defValue,
-                                        null,
-                                        param->val_dbl->step,
-                                        param->val_dbl->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "u32_arr_t":
-                                {
-                                    List<uint> defValue = new List<uint>();
-                                    for (int i = 0; i < param->arr_uint->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_uint->defValue[i]);
-                                    }
-                                    List<uint> value = new List<uint>();
-                                    for (int i = 0; i < param->arr_uint->count; i++)
-                                    {
-                                        value.Add(param->arr_uint->value[i]);
-                                    }
-                                    Parameter<List<uint>> result = new Parameter<List<uint>>(
-                                       param,
-                                       param->arr_uint->min,
-                                       param->arr_uint->max,
-                                       param->arr_uint->maxCount,
-                                       param->arr_uint->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_uint->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "u64_arr_t":
-                                {
-                                    List<ulong> defValue = new List<ulong>();
-                                    for (int i = 0; i < param->arr_uint64->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_uint64->defValue[i]);
-                                    }
-                                    List<ulong> value = new List<ulong>();
-                                    for (int i = 0; i < param->arr_uint64->count; i++)
-                                    {
-                                        value.Add(param->arr_uint64->value[i]);
-                                    }
-                                    Parameter<List<ulong>> result = new Parameter<List<ulong>>(
-                                       param,
-                                       param->arr_uint64->min,
-                                       param->arr_uint64->max,
-                                       param->arr_uint64->maxCount,
-                                       param->arr_uint64->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_uint64->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "i32_arr_t":
-                                {
-                                    List<int> defValue = new List<int>();
-                                    for (int i = 0; i < param->arr_int->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_int->defValue[i]);
-                                    }
-                                    List<int> value = new List<int>();
-                                    for (int i = 0; i < param->arr_int->count; i++)
-                                    {
-                                        value.Add(param->arr_int->value[i]);
-                                    }
-                                    Parameter<List<int>> result = new Parameter<List<int>>(
-                                       param,
-                                       param->arr_int->min,
-                                       param->arr_int->max,
-                                       param->arr_int->maxCount,
-                                       param->arr_int->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_int->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "i64_arr_t":
-                                {
-                                    List<long> defValue = new List<long>();
-                                    for (int i = 0; i < param->arr_int64->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_int64->defValue[i]);
-                                    }
-                                    List<long> value = new List<long>();
-                                    for (int i = 0; i < param->arr_int64->count; i++)
-                                    {
-                                        value.Add(param->arr_int64->value[i]);
-                                    }
-                                    Parameter<List<long>> result = new Parameter<List<long>>(
-                                       param,
-                                       param->arr_int64->min,
-                                       param->arr_int64->max,
-                                       param->arr_int64->maxCount,
-                                       param->arr_int64->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_int64->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "flt_array_t":
-                                {
-                                    List<float> defValue = new List<float>();
-                                    for (int i = 0; i < param->arr_flt->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_flt->defValue[i]);
-                                    }
-                                    List<float> value = new List<float>();
-                                    for (int i = 0; i < param->arr_flt->count; i++)
-                                    {
-                                        value.Add(param->arr_flt->value[i]);
-                                    }
-                                    Parameter<List<float>> result = new Parameter<List<float>>(
-                                       param,
-                                       param->arr_flt->min,
-                                       param->arr_flt->max,
-                                       param->arr_flt->maxCount,
-                                       param->arr_flt->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_flt->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "dbl_array_t":
-                                {
-                                    List<double> defValue = new List<double>();
-                                    for (int i = 0; i < param->arr_dbl->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_dbl->defValue[i]);
-                                    }
-                                    List<double> value = new List<double>();
-                                    for (int i = 0; i < param->arr_dbl->count; i++)
-                                    {
-                                        value.Add(param->arr_dbl->value[i]);
-                                    }
-                                    Parameter<List<double>> result = new Parameter<List<double>>(
-                                       param,
-                                       param->arr_dbl->min,
-                                       param->arr_dbl->max,
-                                       param->arr_dbl->maxCount,
-                                       param->arr_dbl->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_dbl->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "string_t":
-                                {
-                                    Parameter<string> result = new Parameter<string>(
-                                        param,
-                                        "0",
-                                        param->val_str->maxLen.ToString(),
-                                        1,
-                                        1,
-                                        Marshal.PtrToStringAnsi((IntPtr)(param->val_str->defValue)),
-                                        null,
-                                        "",
-                                        Marshal.PtrToStringAnsi((IntPtr)(param->val_str->value)));
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            default:
-                                {
-                                    this.paramMutex.ReleaseMutex();
-                                    return null;
-                                }
-                        }
-
-                    this.paramMutex.ReleaseMutex();
-                    return null;
-
+                    return ReadParameter((scanner_base_t*)scannerBase, paramMutex, nameKey);
                 }
 
                 /// <summary>
@@ -1544,322 +1544,7 @@ namespace SDK
                 /// <returns>param on success, else - null</returns>
                 public dynamic GetParam(string nameKey)
                 {
-                    this.paramMutex.WaitOne();
-
-                    byte[] bytes = Encoding.ASCII.GetBytes(nameKey);
-                    IntPtr unmanagedPointer = Marshal.AllocHGlobal(bytes.Length);
-                    Marshal.Copy(bytes, 0, unmanagedPointer, bytes.Length);
-
-                    parameter_t* param = get_parameter((scanner_base_t*)scannerBase, (byte*)unmanagedPointer);
-                    if (param != null)
-                        switch (Marshal.PtrToStringAnsi((IntPtr)param->_base.type))
-                        {
-                            case "unkn_t":
-                                {
-                                    this.paramMutex.ReleaseMutex();
-                                    break;
-                                }
-                            case "uint32_t":
-                                {
-                                    List<Parameter<uint>.ValuesEnum> valEnum = new List<Parameter<uint>.ValuesEnum>();
-                                    if (param->val_uint->enumValues != null)
-                                        for (int i = 0; i < param->val_uint->enumValues->recCount; i++)
-                                            valEnum.Add(
-                                                new Parameter<uint>.ValuesEnum(
-                                                    (uint)param->val_uint->enumValues->rec[i].value,
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].label),
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].key)));
-
-                                    Parameter<uint> result = new Parameter<uint>(
-                                        param,
-                                        param->val_uint->min,
-                                        param->val_uint->max,
-                                        1,
-                                        1,
-                                        param->val_uint->defValue,
-                                        valEnum,
-                                        param->val_uint->step,
-                                        param->val_uint->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "uint64_t":
-                                {
-                                    List<Parameter<ulong>.ValuesEnum> valEnum = new List<Parameter<ulong>.ValuesEnum>();
-                                    if (param->val_uint64->enumValues != null)
-                                        for (int i = 0; i < param->val_uint64->enumValues->recCount; i++)
-                                            valEnum.Add(
-                                                new Parameter<ulong>.ValuesEnum(
-                                                    (ulong)param->val_uint->enumValues->rec[i].value,
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].label),
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].key)));
-
-                                    Parameter<ulong> result = new Parameter<ulong>(
-                                        param,
-                                        param->val_uint64->min,
-                                        param->val_uint64->max,
-                                        1,
-                                        1,
-                                        param->val_uint64->defValue,
-                                        valEnum,
-                                        param->val_uint64->step,
-                                        param->val_uint64->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "int32_t":
-                                {
-                                    List<Parameter<int>.ValuesEnum> valEnum = new List<Parameter<int>.ValuesEnum>();
-                                    if (param->val_int->enumValues != null)
-                                        for (int i = 0; i < param->val_int->enumValues->recCount; i++)
-                                            valEnum.Add(
-                                                new Parameter<int>.ValuesEnum(
-                                                    (int)param->val_uint->enumValues->rec[i].value,
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].label),
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].key)));
-
-                                    Parameter<int> result = new Parameter<int>(
-                                        param,
-                                        param->val_int->min,
-                                        param->val_int->max,
-                                        1,
-                                        1,
-                                        param->val_int->defValue,
-                                        valEnum,
-                                        param->val_int->step,
-                                        param->val_int->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "int64_t":
-                                {
-                                    List<Parameter<long>.ValuesEnum> valEnum = new List<Parameter<long>.ValuesEnum>();
-                                    if (param->val_int64->enumValues != null)
-                                        for (int i = 0; i < param->val_int64->enumValues->recCount; i++)
-                                            valEnum.Add(
-                                                new Parameter<long>.ValuesEnum(
-                                                    (long)param->val_uint->enumValues->rec[i].value,
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].label),
-                                                    Marshal.PtrToStringAnsi((IntPtr)param->val_uint->enumValues->rec[i].key)));
-
-                                    Parameter<long> result = new Parameter<long>(
-                                        param,
-                                        param->val_int64->min,
-                                        param->val_int64->max,
-                                        1,
-                                        1,
-                                        param->val_int64->defValue,
-                                        valEnum,
-                                        param->val_int64->step,
-                                        param->val_int64->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "float_t":
-                                {
-                                    Parameter<float> result = new Parameter<float>(
-                                        param,
-                                        param->val_flt->min,
-                                        param->val_flt->max,
-                                        1,
-                                        1,
-                                        param->val_flt->defValue,
-                                        null,
-                                        param->val_flt->step,
-                                        param->val_flt->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "double_t":
-                                {
-                                    Parameter<double> result = new Parameter<double>(
-                                        param,
-                                        param->val_dbl->min,
-                                        param->val_dbl->max,
-                                        1,
-                                        1,
-                                        param->val_dbl->defValue,
-                                        null,
-                                        param->val_dbl->step,
-                                        param->val_dbl->value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "u32_arr_t":
-                                {
-                                    List<uint> defValue = new List<uint>();
-                                    for (int i = 0; i < param->arr_uint->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_uint->defValue[i]);
-                                    }
-                                    List<uint> value = new List<uint>();
-                                    for (int i = 0; i < param->arr_uint->count; i++)
-                                    {
-                                        value.Add(param->arr_uint->value[i]);
-                                    }
-                                    Parameter<List<uint>> result = new Parameter<List<uint>>(
-                                       param,
-                                       param->arr_uint->min,
-                                       param->arr_uint->max,
-                                       param->arr_uint->maxCount,
-                                       param->arr_uint->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_uint->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "u64_arr_t":
-                                {
-                                    List<ulong> defValue = new List<ulong>();
-                                    for (int i = 0; i < param->arr_uint64->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_uint64->defValue[i]);
-                                    }
-                                    List<ulong> value = new List<ulong>();
-                                    for (int i = 0; i < param->arr_uint64->count; i++)
-                                    {
-                                        value.Add(param->arr_uint64->value[i]);
-                                    }
-                                    Parameter<List<ulong>> result = new Parameter<List<ulong>>(
-                                       param,
-                                       param->arr_uint64->min,
-                                       param->arr_uint64->max,
-                                       param->arr_uint64->maxCount,
-                                       param->arr_uint64->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_uint64->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "i32_arr_t":
-                                {
-                                    List<int> defValue = new List<int>();
-                                    for (int i = 0; i < param->arr_int->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_int->defValue[i]);
-                                    }
-                                    List<int> value = new List<int>();
-                                    for (int i = 0; i < param->arr_int->count; i++)
-                                    {
-                                        value.Add(param->arr_int->value[i]);
-                                    }
-                                    Parameter<List<int>> result = new Parameter<List<int>>(
-                                       param,
-                                       param->arr_int->min,
-                                       param->arr_int->max,
-                                       param->arr_int->maxCount,
-                                       param->arr_int->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_int->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "i64_arr_t":
-                                {
-                                    List<long> defValue = new List<long>();
-                                    for (int i = 0; i < param->arr_int64->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_int64->defValue[i]);
-                                    }
-                                    List<long> value = new List<long>();
-                                    for (int i = 0; i < param->arr_int64->count; i++)
-                                    {
-                                        value.Add(param->arr_int64->value[i]);
-                                    }
-                                    Parameter<List<long>> result = new Parameter<List<long>>(
-                                       param,
-                                       param->arr_int64->min,
-                                       param->arr_int64->max,
-                                       param->arr_int64->maxCount,
-                                       param->arr_int64->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_int64->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "flt_array_t":
-                                {
-                                    List<float> defValue = new List<float>();
-                                    for (int i = 0; i < param->arr_flt->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_flt->defValue[i]);
-                                    }
-                                    List<float> value = new List<float>();
-                                    for (int i = 0; i < param->arr_flt->count; i++)
-                                    {
-                                        value.Add(param->arr_flt->value[i]);
-                                    }
-                                    Parameter<List<float>> result = new Parameter<List<float>>(
-                                       param,
-                                       param->arr_flt->min,
-                                       param->arr_flt->max,
-                                       param->arr_flt->maxCount,
-                                       param->arr_flt->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_flt->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "dbl_array_t":
-                                {
-                                    List<double> defValue = new List<double>();
-                                    for (int i = 0; i < param->arr_dbl->defCount; i++)
-                                    {
-                                        defValue.Add(param->arr_dbl->defValue[i]);
-                                    }
-                                    List<double> value = new List<double>();
-                                    for (int i = 0; i < param->arr_dbl->count; i++)
-                                    {
-                                        value.Add(param->arr_dbl->value[i]);
-                                    }
-                                    Parameter<List<double>> result = new Parameter<List<double>>(
-                                       param,
-                                       param->arr_dbl->min,
-                                       param->arr_dbl->max,
-                                       param->arr_dbl->maxCount,
-                                       param->arr_dbl->defCount,
-                                       defValue,
-                                       null,
-                                       param->arr_dbl->step,
-                                       value);
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            case "string_t":
-                                {
-                                    Parameter<string> result = new Parameter<string>(
-                                        param,
-                                        "0",
-                                        param->val_str->maxLen.ToString(),
-                                        1,
-                                        1,
-                                        Marshal.PtrToStringAnsi((IntPtr)(param->val_str->defValue)),
-                                        null,
-                                        "",
-                                        Marshal.PtrToStringAnsi((IntPtr)(param->val_str->value)));
-                                    this.paramMutex.ReleaseMutex();
-                                    return result;
-                                }
-                            default:
-                                {
-                                    this.paramMutex.ReleaseMutex();
-                                    return null;
-                                }
-                        }
-
-                    this.paramMutex.ReleaseMutex();
-                    return null;
-
+                    return ReadParameter((scanner_base_t*)scannerBase, paramMutex, nameKey);
                 }
 
                 /// <summary>
