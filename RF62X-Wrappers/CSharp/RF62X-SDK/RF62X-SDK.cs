@@ -657,42 +657,26 @@ namespace SDK
                     PROTOCOL_TYPES protocol = PROTOCOL_TYPES.SERVICE)
                 {
                     this.profileMutex.WaitOne();
-
-                    PROTOCOL_TYPES p;
-                    if (protocol == PROTOCOL_TYPES.CURRENT)
-                        p = this.currentProtocol;
-                    else
-                        p = protocol;
-
-                    if (isConnected)
+                    try
                     {
-                        switch (p)
-                        {
-                            case PROTOCOL_TYPES.SERVICE:
-                                {
-                                    // Get profile from scanner's data stream by Service Protocol.
-                                    rf627_profile2D_t* profile_from_scanner = get_profile2D_from_scanner(
-                                                (scanner_base_t*)scannerBase, zero_points, realtime, PROTOCOL_TYPES.SERVICE);
-
-                                    if (profile_from_scanner->rf627smart_profile2D != null)
-                                    {
-                                        Profile2D result = new Profile2D(profile_from_scanner);
-                                        this.profileMutex.ReleaseMutex();
-                                        return result;
-                                    }
-                                    else
-                                    {
-                                        free_profile2D(profile_from_scanner);
-                                    }
-                                    break;
-                                }
-                            default:
-                                break;
-                        }
+                        if (protocol == PROTOCOL_TYPES.CURRENT)
+                            protocol = this.currentProtocol;
+                        if (!isConnected || protocol != PROTOCOL_TYPES.SERVICE)
+                            return null;
+                        // Get profile from scanner's data stream by Service Protocol.
+                        rf627_profile2D_t* profile = get_profile2D_from_scanner(
+                                    (scanner_base_t*)scannerBase, zero_points, realtime, protocol);
+                        if (profile == null)
+                            return null;
+                        if (profile->rf627smart_profile2D != null)
+                            return new Profile2D(profile);
+                        free_profile2D(profile);
+                        return null;
                     }
-
-                    this.profileMutex.ReleaseMutex();
-                    return null;
+                    finally
+                    {
+                        this.profileMutex.ReleaseMutex();
+                    }
                 }
 
                 /// <summary>
@@ -1429,39 +1413,26 @@ namespace SDK
                 public Profile2D GetProfile(bool zero_points = true, bool realtime = true, PROTOCOL_TYPES protocol = PROTOCOL_TYPES.SERVICE)
                 {
                     this.profileMutex.WaitOne();
-
-                    PROTOCOL_TYPES p;
-                    if (protocol == PROTOCOL_TYPES.CURRENT)
-                        p = this.currentProtocol;
-                    else
-                        p = protocol;
-
-                    if (isConnected)
+                    try
                     {
-                        switch (p)
-                        {
-                            case PROTOCOL_TYPES.SERVICE:
-                                {
-                                    // Get profile from scanner's data stream by Service Protocol.
-                                    rf627_profile2D_t* profile_from_scanner = get_profile2D_from_scanner(
-                                                (scanner_base_t*)scannerBase, zero_points, realtime, PROTOCOL_TYPES.SERVICE);
-
-                                    if (profile_from_scanner != null)
-                                    {
-                                        Profile2D result = new Profile2D(profile_from_scanner);
-                                        this.profileMutex.ReleaseMutex();
-                                        return result;
-                                    }
-                                    platform_free(profile_from_scanner);
-                                    break;
-                                }
-                            default:
-                                break;
-                        }
+                        if (protocol == PROTOCOL_TYPES.CURRENT)
+                            protocol = this.currentProtocol;
+                        if (!isConnected || protocol != PROTOCOL_TYPES.SERVICE)
+                            return null;
+                        // Get profile from scanner's data stream by Service Protocol.
+                        rf627_profile2D_t* profile = get_profile2D_from_scanner(
+                                    (scanner_base_t*)scannerBase, zero_points, realtime, protocol);
+                        if (profile == null)
+                            return null;
+                        if (profile->rf627old_profile2D != null)
+                            return new Profile2D(profile);
+                        free_profile2D(profile);
+                        return null;
                     }
-
-                    this.profileMutex.ReleaseMutex();
-                    return null;
+                    finally
+                    {
+                        this.profileMutex.ReleaseMutex();
+                    }
 
                 }
 
