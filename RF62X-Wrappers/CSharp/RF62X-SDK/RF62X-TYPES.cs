@@ -869,6 +869,7 @@ namespace SDK
                     max = Max;
                     maxCount = MaxCount;
                     defCount = DefCount;
+                    defValue = DefValue;
                     valuesEnum = ValuesEnum;
                     step = Step;
                     value = Value;
