@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.13)
 ## LIBRARY-PROJECT
 ## name and version
 ################################################################################
-project(RF62X-SDK VERSION 2.29.1 LANGUAGES CXX)
+project(RF62X-SDK VERSION 2.30.0 LANGUAGES CXX)
 
 
 
