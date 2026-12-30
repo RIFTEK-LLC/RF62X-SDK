@@ -427,12 +427,15 @@ namespace SDK
                             case PROTOCOL_TYPES.SERVICE:
                                 {
                                     this.paramMutex.WaitOne();
-
-                                    byte result = read_params_from_scanner(
-                                                (scanner_base_t*)scannerBase, 300, PROTOCOL_TYPES.SERVICE);
-
-                                    this.paramMutex.ReleaseMutex();
-                                    return result == 1 ? true : false;
+                                    try
+                                    {
+                                        return read_params_from_scanner(
+                                                (scanner_base_t*)scannerBase, 300, PROTOCOL_TYPES.SERVICE) == 1;
+                                    }
+                                    finally
+                                    {
+                                        this.paramMutex.ReleaseMutex();
+                                    }
                                 }
                         }
                     }
@@ -459,12 +462,15 @@ namespace SDK
                             case PROTOCOL_TYPES.SERVICE:
                                 {
                                     this.paramMutex.WaitOne();
-
-                                    byte result = write_params_to_scanner(
-                                                (scanner_base_t*)scannerBase, 300, PROTOCOL_TYPES.SERVICE);
-
-                                    this.paramMutex.ReleaseMutex();
-                                    return result == 1 ? true : false;
+                                    try
+                                    {
+                                        return write_params_to_scanner(
+                                                (scanner_base_t*)scannerBase, 300, PROTOCOL_TYPES.SERVICE) == 1;
+                                    }
+                                    finally
+                                    {
+                                        this.paramMutex.ReleaseMutex();
+                                    }
                                 }
                         }
                     }
@@ -472,7 +478,7 @@ namespace SDK
                 }
 
                 /// <summary>
-                /// Save changes to device's memory. The saved parameters will also be used if the device 
+                /// Save changes to device's memory. The saved parameters will also be used if the device
                 /// is restarted or even if the firmware is updated.
                 /// </summary>
                 /// <param name="protocol">protocol’s type</param>
@@ -501,7 +507,7 @@ namespace SDK
                 }
 
                 /// <summary>
-                /// Loading parameters from recovery area. 
+                /// Loading parameters from recovery area.
                 /// The device will automatically reboot.
                 /// </summary>
                 /// <param name="protocol">protocol’s type</param>
@@ -1062,6 +1068,8 @@ namespace SDK
                 }
 
 
+
+
                 /// <summary>
                 /// etting the content of the profile dump
                 /// </summary>
@@ -1480,15 +1488,16 @@ namespace SDK
                     {
                         case PROTOCOL_TYPES.SERVICE:
                             {
-                                // Establish connection to the RF627 device by Service Protocol.
-                                byte result;
                                 this.paramMutex.WaitOne();
-
-                                result = read_params_from_scanner(
-                                            (scanner_base_t*)scannerBase, 3000, PROTOCOL_TYPES.SERVICE);
-
-                                this.paramMutex.ReleaseMutex();
-                                return result == 1 ? true : false;
+                                try
+                                {
+                                    return read_params_from_scanner(
+                                            (scanner_base_t*)scannerBase, 3000, PROTOCOL_TYPES.SERVICE) == 1;
+                                }
+                                finally
+                                {
+                                    this.paramMutex.ReleaseMutex();
+                                }
                             }
                     }
                     return false;
@@ -1512,15 +1521,16 @@ namespace SDK
                     {
                         case PROTOCOL_TYPES.SERVICE:
                             {
-                                // Establish connection to the RF627 device by Service Protocol.
-                                byte result;
                                 this.paramMutex.WaitOne();
-
-                                result = write_params_to_scanner(
-                                            (scanner_base_t*)scannerBase, 3000, PROTOCOL_TYPES.SERVICE);
-
-                                this.paramMutex.ReleaseMutex();
-                                return result == 1 ? true : false;
+                                try
+                                {
+                                    return write_params_to_scanner(
+                                            (scanner_base_t*)scannerBase, 3000, PROTOCOL_TYPES.SERVICE) == 1;
+                                }
+                                finally
+                                {
+                                    this.paramMutex.ReleaseMutex();
+                                }
                             }
                     }
                     return false;
