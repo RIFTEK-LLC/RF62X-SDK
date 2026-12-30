@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [2.30.0] - 2026-12-30
+### Added
+- C++: access values, defaults, bounds and steps without explicit template arguments. Use `ParamValue` for checked arithmetic, comparisons, bit masks, strings and array access.
+- Documentation: switch between C++, C# and Python examples for reading, editing and writing device parameters.
+
+### Fixed
+- Core: match full parameter names, handle narrow unsigned types and sets, and release discovery and scanner resources.
+- Core and C++: validate live profiles and dumps, propagate calibration read failures and preserve separate X and Z coefficients in V6 tables.
+- C++ and C#: return the recorded profile count after stopping a dump.
+- C#: release native parameter and command buffers and guard profile and parameter locks on error paths.
+
 ## [1.3.1] - 2020-04-13
 ### Added
 - Google tests (Gtest) for SDK

@@ -30,11 +30,11 @@ function header(v,f,t){
   reserved('34–35',2);
  }
  if(v===4||v===2||(v===3&&!poly))
-  row('36–37','UINT16',poly?'second_sensor_offset':'alignment_with_sensor','Смещение второго сенсора'+(v===2&&poly?' (SDK 2.29.1 не читает это поле)':''),'Second sensor offset'+(v===2&&poly?' (not read by SDK 2.29.1)':''));
+  row('36–37','UINT16',poly?'second_sensor_offset':'alignment_with_sensor','Смещение второго сенсора'+(v===2&&poly?' (SDK 2.30.0 не читает это поле)':''),'Second sensor offset'+(v===2&&poly?' (not read by SDK 2.30.0)':''));
  else reserved('36–37',2);
  if(v===2||v===4){
-  row(38,'UINT8','combining_mode','Объединение сенсоров: 0 — вместе, 1 или 2 — один сенсор, 3 — последовательно.'+(v===2?' SDK 2.29.1 считает этот байт резервным.':''),
-   'Sensor combination: 0 merges both, 1 or 2 selects one, 3 concatenates both.'+(v===2?' SDK 2.29.1 treats this byte as reserved.':''));
+  row(38,'UINT8','combining_mode','Объединение сенсоров: 0 — вместе, 1 или 2 — один сенсор, 3 — последовательно.'+(v===2?' SDK 2.30.0 считает этот байт резервным.':''),
+   'Sensor combination: 0 merges both, 1 or 2 selects one, 3 concatenates both.'+(v===2?' SDK 2.30.0 treats this byte as reserved.':''));
   if(v===4){
    reserved(39,1);
    row('40–43','UINT32','step_count_2','Второй счётчик, IN2','Second counter, IN2');

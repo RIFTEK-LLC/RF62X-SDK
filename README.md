@@ -23,7 +23,7 @@
 
 **RF62X-SDK** is a set of libraries for developing applications that work with RIFTEK RF62X series laser scanners.
 
-See [Scanner compatibility](https://riftek-llc.github.io/RF62X-SDK/en/getting_started/#scanner-compatibility) for examples of scanner models and firmware versions.
+[English manual](https://riftek-llc.github.io/RF62X-SDK/en/) · [Документация на русском](https://riftek-llc.github.io/RF62X-SDK/) · [Supported platforms and compatibility](https://riftek-llc.github.io/RF62X-SDK/en/1.getting_started/2.compatibility/)
 
 The RF62X-SDK consists of two parts:
 * **RF62X-Core** - a «Core» library with a basic functions and types for working

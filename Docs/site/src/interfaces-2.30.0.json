@@ -150,7 +150,12 @@
         "template <typename T> T getMax() const",
         "template <typename T> T getStep() const",
         "template <typename T> T getDefValue() const",
-        "template <typename T> ValueEnum<T> getEnum() const"
+        "template <typename T> ValueEnum<T> getEnum() const",
+        "ParamValue getValue() const",
+        "ParamValue getDefValue() const",
+        "ParamValue getMin() const",
+        "ParamValue getMax() const",
+        "ParamValue getStep() const"
       ],
       "ValueEnum": [
         "T getValue(std::string key) const",

@@ -4,12 +4,12 @@ import {Prism} from 'prism-react-renderer';
 import snapshot from './sdk-2.29.1.json';
 
 const repo='https://github.com/RIFTEK-LLC/RF62X-SDK';
-const tag='v2.29.1';
+const tag='v2.30.0';
 const src=repo+'/blob/'+tag+'/';
-const core='https://github.com/RIFTEK-LLC/RF62X-Core/blob/87486015a90c5c425f777bfb8dfcb5462eb70793/src/';
+const core='https://github.com/RIFTEK-LLC/RF62X-Core/blob/b17e250e5f4f875a02adedf31050b8e33e3b43b6/src/';
 const link=(url,label)=>'<a href="'+url+'">'+label+'</a>';
 const p=s=>'<p>'+s+'</p>';
-const release=link(repo+'/releases/tag/'+tag,'RF62X-SDK 2.29.1');
+const release=link(repo+'/releases/tag/'+tag,'RF62X-SDK 2.30.0');
 export function code(lang,s){
  const grammar=Prism.languages[lang==='cs'?'clike':lang]||Prism.languages.plain;
  return '<div class="highlight"><pre>'+Prism.highlight(s,grammar,lang)+'</pre></div>';
@@ -53,7 +53,7 @@ function overview(k,make){
 }
 const clone='git clone --recursive --branch '+tag+' '+repo+'.git\ncd RF62X-SDK';
 const build=k=>'cmake -S '+(k==='core'?'RF62X-Core':'.')+' -B build-'+k+' -G "Visual Studio 17 2022" -A x64'+(k==='core'?'':' -D_SUBMODULE_CACHE_OVERWRITE=OFF "-D_WRAPPER_LANGUAGE='+names[k]+'" -D_RF62X_SDK_EXAMPLES=ON')+'\ncmake --build build-'+k+' --config Release';
-const packages=[['C99','C99'],['C++17','C++'],['C# · .NET Framework 4.8.1','CSharp'],['Python 3.7+','Python']];
+const packages=[['C99','C99'],['C++17','C++'],['C# · .NET Framework 4.8','CSharp'],['Python 3.7+','Python']];
 const downloads='<ul>'+packages.map(([name,f])=>'<li>'+name+' — '+link(repo+'/releases/download/'+tag+'/'+encodeURIComponent(f)+'_MSVC2022_64bit.zip',f+'_MSVC2022_64bit.zip')+'</li>').join('')+'</ul>';
 const pyStart=`import PYSDK_SMART as sdk
 
@@ -121,7 +121,7 @@ function page(doc,title,lead,items){
  return {...doc,title,toc,lead,body:aliases+(doc.home?'':'<h1>'+title+'</h1>'+p(lead))+body};
 }
 const install='Для сборки из исходников установите Git и CMake. В проекте указан минимум 3.13. Для команд с генератором Visual Studio 17 2022 используйте CMake 3.21 или новее и Visual Studio 2022 с компонентами разработки классических приложений на C++.';
-const dotnet='В проекте RF62X-SDK.csproj указан .NET Framework 4.8. Готовая сборка 2.29.1 рассчитана на 4.8.1. Для повторения сборки установите Developer Pack 4.8.1 и выберите платформу x64.';
+const dotnet='Для сборки установите .NET Framework 4.8 Developer Pack и выберите платформу x64.';
 const csLib='Добавьте ссылку на управляемую сборку RF62X-SDK.dll. Нативную libRF62X-SDK.dll из той же конфигурации скопируйте рядом с EXE. Обе библиотеки нужны при запуске. При DllNotFoundException проверьте также зависимости нативной DLL и разрядность процесса.';
 const native='Добавьте include в пути заголовков. Для статической компоновки используйте lib/release/RF62X-SDK.lib, ws2_32.lib и iphlpapi.lib. Для динамической — импортную библиотеку из bin/release и DLL из той же папки рядом с программой. Для Debug замените release на debug. Не подключайте обе версии одновременно.';
 const python='Распакуйте архив в отдельный каталог. Запускайте Python x64 из папки с PYSDK_SMART.py и RF62X-SDK.dll: модуль загружает библиотеку по пути относительно текущей рабочей папки.';
@@ -137,9 +137,9 @@ export function current(doc){
  const key=doc.key.split('/').pop();
  const make=(lead,sections,title=doc.label)=>page(doc,title,lead,sections);
  if(key==='index')return doc;
- if(doc.home)return {...doc,lead:doc.lead.replace('RF62X-SDK —','RF62X-SDK 2.29.1 —'),body:doc.body.replace(/<p>Изменения и файлы.*?<\/p>/,p(release+' — исправлены утечки дескрипторов Windows при повторном поиске недоступных устройств и ошибках инициализации канала.')+p('<strong>2.29.0</strong> — добавлена поддержка протокола профиля 1.4. '+link(profileUrl('cpp')+'#formats','Форматы данных профиля')+'.'))};
+ if(doc.home)return {...doc,lead:doc.lead.replace('RF62X-SDK —','RF62X-SDK 2.30.0 —'),body:doc.body.replace(/<p>Изменения и файлы.*?<\/p>/,p(release+' — в C++ теперь можно читать и изменять параметры без явного указания типа. Исправлены чтение профилей и дампов, обработка таблиц калибровки и освобождение памяти в C#.')+p('<strong>2.29.1</strong> — исправлены утечки дескрипторов Windows при повторном поиске недоступных устройств и ошибках инициализации канала.')+p('<strong>2.29.0</strong> — добавлена поддержка протокола профиля 1.4. '+link(profileUrl('cpp')+'#formats','Форматы данных профиля')+'.'))};
  if(key==='2.compatibility')return make('Готовые библиотеки '+release+' собраны для Windows x64.',[
-  ['id2','Языки и среды',p('C99 и C++17 — MSVC 2022. C# — .NET Framework 4.8.1. Python — 3.7 и новее, 64-разрядный интерпретатор.')],
+  ['id2','Языки и среды',p('C99 и C++17 — MSVC 2022. C# — .NET Framework 4.8. Python — 3.7 и новее, 64-разрядный интерпретатор.')],
   ['id3','Платформы',p('Разрядность приложения и нативной библиотеки должна совпадать. Для другой платформы потребуется сборка из исходников и проверка соответствующей обёртки.')],
   ['id4','Устройства',p('Примеры сочетаний модели и версии прошивки: РФ627 с прошивкой 20.x.x.x (RF627-Protocol), РФ627 и РФ629 с прошивкой 2.x.x (RF62X-Protocol). Это не полный перечень поддерживаемых моделей и версий прошивок.')+p('RF627old и RF627smart используют разные интерфейсы. Для Smart выбирайте методы семейства RF62X Smart. Список параметров и набор команд зависят от модели и прошивки.')]]);
  if(key==='3.preinstall_and_setup')return make(ready,[['install-software','Инструменты разработки',p(install)+p(dotnet)+p(python)]]);
@@ -156,10 +156,10 @@ export function current(doc){
   return make('Для создания приложения используйте пакет своего языка из '+release+'.',[['files','Состав проекта',p(native)+p(csLib)+p(python)]]);
  }
  if(doc.key.includes('sdk_compilation')){
-  if(key.endsWith('csharp'))return make(dotnet,[['visual-studio','MSBuild',p('Выполните из корня SDK в Developer PowerShell для VS 2022:')+code('plain','msbuild RF62X-Wrappers/CSharp/RF62X-SDK/RF62X-SDK.csproj /p:Configuration=Release /p:Platform=x64 /p:TargetFrameworkVersion=v4.8.1')],['id2','Запуск',p(csLib)+p('Сборка проекта C# сама по себе не создаёт нативную библиотеку. Возьмите её из пакета той же версии.') ]]);
+  if(key.endsWith('csharp'))return make(dotnet,[['visual-studio','MSBuild',p('Выполните из корня SDK в Developer PowerShell для VS 2022:')+code('plain','msbuild RF62X-Wrappers/CSharp/RF62X-SDK/RF62X-SDK.csproj /p:Configuration=Release /p:Platform=x64 /p:TargetFrameworkVersion=v4.8')],['id2','Запуск',p(csLib)+p('Сборка проекта C# сама по себе не создаёт нативную библиотеку. Возьмите её из пакета той же версии.') ]]);
   return make('Команды выполняются из корня SDK после '+link('/ru/1.getting_started/4.loading_sdk/#git','загрузки подмодулей')+'.',comp(key==='RF62XCore'?'core':key.endsWith('cpp')?'cpp':'c'));
  }
- if(key==='rf62Xcore')return make('Ядро RF62X-Core 2.29.1 написано на C99. При использовании готовой обёртки она сама регистрирует платформенные функции.',[
+ if(key==='rf62Xcore')return make('Ядро RF62X-Core 2.30.0 написано на C99. При использовании готовой обёртки она сама регистрирует платформенные функции.',[
   ['init-platform-dependent-methods','Инициализация',code('c','void init_platform_dependent_methods(\n    memory_platform_dependent_methods_t* memory_methods,\n    iostream_platform_dependent_methods_t* iostream_methods,\n    network_platform_dependent_methods_t* network_methods,\n    network_platform_dependent_settings_t* adapter_settings);\nrfChar* core_version();')+p(link(core+'rf62X_core.h','Заголовок ядра')+' · '+link(src+'RF62X-Wrappers/C/src/rf62Xcore.c','Реализация для обёртки C'))],
   ['methods','Работа со сканером',p(link(api('c'),'Сигнатуры и последовательность вызовов на C')+' · '+link(file.c,'rf62X_sdk.h'))]]);
  const k=Object.keys(paths).find(x=>doc.key.includes('/rf62Xsdk_'+paths[x]+'/')||key==='rf62Xsdk_'+paths[x]);
@@ -168,16 +168,16 @@ export function current(doc){
  if(k&&key==='profile2d'){
   const m=methods[k][2];
   const path={c:core+'rf62X_types.h',cpp:src+'RF62X-Wrappers/Cpp/src/rf62Xtypes.h',cs:src+'RF62X-Wrappers/CSharp/RF62X-SDK/RF62X-TYPES.cs',py:file.py}[k];
-  return profilePage(k,make,link(api(k)+'#'+slug(m),m+'()'),link(demos(k)+'#'+({cs:'how-to-use-rf62x-sdk-csharp-get-profile',py:'how-to-use-rf62x-sdk-python-get-profile'}[k]||'id1'),'Пример получения профиля'),link(path,'Определения типов SDK 2.29.1'),related(k,code,true));
+  return profilePage(k,make,link(api(k)+'#'+slug(m),m+'()'),link(demos(k)+'#'+({cs:'how-to-use-rf62x-sdk-csharp-get-profile',py:'how-to-use-rf62x-sdk-python-get-profile'}[k]||'id1'),'Пример получения профиля'),link(path,'Определения типов SDK 2.30.0'),related(k,code,true));
  }
  if(k&&key==='types')return make('Методы объектов, полученных через '+link(api(k),'интерфейс сканера')+'. Методы профиля приведены в разделе '+link(profileUrl(k),profileName[k])+'.',related(k,code,false));
  if(k&&key==='init_sdk')return make('Инициализируйте библиотеку один раз до поиска устройств. '+link(api(k),'Справочник Smart'),lifecycle(k,code,init[k][3]));
  if(k&&(key==='rf627smart'||key==='rf62Xsdk_python'||key==='rf627old'&&k!=='py')){
   const old=key==='rf627old';
   const context={c:'device — указатель на выбранный сканер. Перед поиском настройте сетевой адаптер.',cpp:'scanner — указатель на объект '+(old?'rf627old':'rf627smart')+'. Используется пространство имён SDK::SCANNERS::RF62X.',cs:'scanner — экземпляр RF62X.'+(old?'RF627old':'RF627smart')+'. Используется пространство имён SDK.SCANNERS.',py:'Используется import PYSDK_SMART as sdk. scanner — элемент списка sdk.search().'};
-  const lead='RF62X-SDK 2.29.1 · '+link(file[k],'Исходный интерфейс')+' · '+link(api(k).split('/').slice(0,-2).join('/')+'/init_sdk/','Инициализация')+(old?'':' · '+link(demos(k),'Полные примеры'))+'.</p><p>'+context[k]+' В примерах показаны фрагменты программы. Входные данные для конкретного устройства задаёт приложение.';
+  const lead='RF62X-SDK 2.30.0 · '+link(file[k],'Исходный интерфейс')+' · '+link(api(k).split('/').slice(0,-2).join('/')+'/init_sdk/','Инициализация')+(old?'':' · '+link(demos(k),'Полные примеры'))+'.</p><p>'+context[k]+' В примерах показаны фрагменты программы. Входные данные для конкретного устройства задаёт приложение.';
   return make(lead,reference(k,code,profileUrl(k),old));
  }
- const note=key==='additional_info'?'Приведённые таблицы и команды относятся к отдельным версиям прошивки. Для подключённого устройства проверьте доступные параметры, типы и права через read_params.':k?'Архивный интерфейс RF627. Для Smart см. '+link(api(k),'актуальный справочник '+names[k])+'.':'Архивный пример. В выпуск 2.29.1 отдельный пакет для этой среды не входит.';
+ const note=key==='additional_info'?'Приведённые таблицы и команды относятся к отдельным версиям прошивки. Для подключённого устройства проверьте доступные параметры, типы и права через read_params.':k?'Архивный интерфейс RF627. Для Smart см. '+link(api(k),'актуальный справочник '+names[k])+'.':'Архивный пример. В выпуск 2.30.0 отдельный пакет для этой среды не входит.';
  return {...doc,body:p(note)+doc.body};
 }
