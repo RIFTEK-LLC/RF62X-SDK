@@ -1,9 +1,4 @@
 {
-  "pdf": [
-    "RF62X DESCRIPTION OF PARAMETERS AND COMMANDS.en.pdf",
-    "RF62X-SDK.en.pdf",
-    "RF62X-SDK.ru.pdf"
-  ],
   "ru": [
     {
       "key": "index",
@@ -409,53 +404,6 @@
       "title": "Примеры для Python",
       "lang": "ru",
       "group": "Примеры"
-    }
-  ],
-  "en": [
-    {
-      "key": "index",
-      "route": "/en/index/",
-      "home": false,
-      "label": "Contents",
-      "title": "Welcome to RF62X-SDK's documentation!",
-      "lang": "en",
-      "group": "Documentation"
-    },
-    {
-      "key": "overview",
-      "route": "/en/",
-      "home": true,
-      "label": "Overview",
-      "title": "Overview",
-      "lang": "en",
-      "group": "Documentation"
-    },
-    {
-      "key": "getting_started",
-      "route": "/en/getting_started/",
-      "home": false,
-      "label": "Getting Started",
-      "title": "Getting Started",
-      "lang": "en",
-      "group": "Documentation"
-    },
-    {
-      "key": "rf62X_core",
-      "route": "/en/rf62x_core/",
-      "home": false,
-      "label": "RF62X Core",
-      "title": "RF62X Core",
-      "lang": "en",
-      "group": "Documentation"
-    },
-    {
-      "key": "rf62X_wrappers",
-      "route": "/en/rf62x_wrappers/",
-      "home": false,
-      "label": "RF62X Wrappers",
-      "title": "RF62X Wrappers",
-      "lang": "en",
-      "group": "Documentation"
     }
   ]
 }

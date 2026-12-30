@@ -1,6 +1,29 @@
 const {themes}=require('prism-react-renderer');
+const fs = require('node:fs');
+const path = require('node:path');
+const {ru} = require('./src/manual/catalog.json');
+const {en} = require('./src/english');
+
+function englishManual({siteConfig}) {
+ return {
+  name: 'rf-english-manual',
+  async contentLoaded({actions: {addRoute, createData}}) {
+   for (const page of ru) {
+    const file = 'ru-' + page.key.replaceAll('/', '-') + '.json';
+    const input = path.join(__dirname, 'src/manual', file);
+    // Profile and data class pages are generated entirely from SDK metadata.
+    const source = fs.existsSync(input) ? input :
+      await createData(file, JSON.stringify({...page, body:'', toc:[]}));
+    addRoute({
+     path: siteConfig.baseUrl + en.find(item => item.key === page.key).route.slice(1),
+     component: '@site/src/English.jsx', exact: true, modules: {source}
+    });
+   }
+  }
+ };
+}
 module.exports={
- plugins:[function preferences(){return {name:'rf-preferences',injectHtmlTags:()=>({headTags:[{tagName:'script',innerHTML:`
+ plugins:[englishManual,function preferences(){return {name:'rf-preferences',injectHtmlTags:()=>({headTags:[{tagName:'script',innerHTML:`
  try {
    const root=document.documentElement;
    root.dataset.rfTheme=localStorage.getItem('rf-theme')||'light';

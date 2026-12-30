@@ -137,22 +137,6 @@ export function current(doc){
  const key=doc.key.split('/').pop();
  const make=(lead,sections,title=doc.label)=>page(doc,title,lead,sections);
  if(key==='index')return doc;
- if(doc.lang==='en'){
-  if(doc.home)return make('RF62X-SDK 2.29.1 is a set of libraries for developing applications that work with RIFTEK RF62X series laser scanners.',[
-   ['core-features','Measurements and configuration',p('Discover devices, acquire profiles or sensor frames, read and write settings, and download recorded profiles. Profile formats depend on the protocol version and data type.')],
-   ['supported-compilers','Windows x64 packages',downloads],
-   ['resources','Release notes',p(release+' fixes Windows handle leaks during repeated searches and channel initialization failures.')]],'Overview');
-  if(key==='getting_started')return make('The prebuilt packages target Windows x64. Choose the archive for your language.',[
-   ['scanner-compatibility','Scanner compatibility',p('Examples of model and firmware combinations include RF627 with 20.x.x.x (RF627-Protocol) and RF627 or RF629 with 2.x.x (RF62X-Protocol). This list is not exhaustive. Available commands and parameters depend on the model and firmware.')],
-   ['installing-software','Downloads',downloads],
-   ['clone-the-repository-using-the-following-commands','Source checkout',p('Install Git, CMake 3.21 or later and Visual Studio 2022 with Desktop development with C++. Include nested submodules.')+code('plain',clone)],
-   ['running-rf62x-sdk-tutorials','Examples',p('Connect your scanner to the same subnet as the PC. For C and C++, run the search executable in examples/release. For Python, run the following command from the extracted directory.')+code('plain','python SEARCH_EXAMPLE.py')],
-   ['compiling-examples-in-c-from-source','Build C examples',code('plain',build('c'))]]);
-  if(key==='rf62X_core')return make('RF62X-Core implements the device protocols in C99. Supply platform-specific memory, I/O and network functions or use a wrapper.',[
-   ['how-to-compile','Source',code('plain',clone)],['cmake','CMake · Windows x64',code('plain',build('core'))],
-   ['interfaces','Public headers',p(link(core+'rf62X_core.h','Platform initialization')+' · '+link(file.c,'Scanner functions'))]]);
-  return make('Initialize the SDK once. Disconnect devices before calling cleanup.',Object.keys(names).map((k,i)=>[['c-library','cpp','net-library','python'][i],names[k],p(['Link the static library or deploy the DLL with your application.','Use C++17.','Reference RF62X-SDK.dll and deploy libRF62X-SDK.dll next to the executable. Target x64 and .NET Framework 4.8.1.','Run from the directory containing PYSDK_SMART.py and RF62X-SDK.dll.'][i])+code(k,init[k][3])+p(link(src+snapshot.examples[k].PROFILE.path,'Profile example'))]));
- }
  if(doc.home)return {...doc,lead:doc.lead.replace('RF62X-SDK —','RF62X-SDK 2.29.1 —'),body:doc.body.replace(/<p>Изменения и файлы.*?<\/p>/,p(release+' — исправлены утечки дескрипторов Windows при повторном поиске недоступных устройств и ошибках инициализации канала.')+p('<strong>2.29.0</strong> — добавлена поддержка протокола профиля 1.4. '+link(profileUrl('cpp')+'#formats','Форматы данных профиля')+'.'))};
  if(key==='2.compatibility')return make('Готовые библиотеки '+release+' собраны для Windows x64.',[
   ['id2','Языки и среды',p('C99 и C++17 — MSVC 2022. C# — .NET Framework 4.8.1. Python — 3.7 и новее, 64-разрядный интерпретатор.')],

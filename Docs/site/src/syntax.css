@@ -36,6 +36,23 @@ html[data-rf-theme="dark"] .site,.site.night {
   border-radius:0;
 }
 .site article pre .hll {background:var(--code-mark)}
+.site article .highlight pre {padding-right:52px}
+.site .copy-code {
+  position:absolute; top:6px; right:7px; z-index:1;
+  display:grid; place-items:center; width:36px; height:36px;
+  padding:0; border:0; background:var(--code-bg); color:var(--muted); cursor:pointer;
+}
+.site .copy-code:hover {color:var(--ink); background:color-mix(in srgb,var(--ink) 7%,var(--code-bg))}
+.copy-code .check, .copy-code[data-state="copied"] g {display:none}
+.copy-code[data-state="copied"] .check {display:block; color:var(--code-comment)}
+.site .copy-result {
+  position:absolute; right:46px; top:8px; z-index:1;
+  padding:4px 8px; font:14px/1.5 sans-serif; background:var(--code-bg); color:var(--ink);
+  pointer-events:none;
+}
+.copy-result:empty {padding:0}
+.copy-code[data-state="error"] + .copy-result {color:var(--accent)}
+@media print {.site .copy-code, .site .copy-result {display:none}}
 .highlight .token.comment {color:var(--code-comment)}
 .highlight :is(.keyword,.boolean,.directive) {color:var(--code-key)}
 .highlight :is(.class-name,.builtin,.number) {color:var(--code-type)}

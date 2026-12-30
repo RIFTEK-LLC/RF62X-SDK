@@ -1,15 +1,18 @@
 import React,{useEffect,useState} from 'react';
 import Head from '@docusaurus/Head';
 import {useHistory} from '@docusaurus/router';
+import {en, englishPage} from './english';
+import {withCopyButtons, copyCode} from './copyCode';
 import {edit} from './editorial';
 const beforePaint=typeof window==='undefined'?useEffect:React.useLayoutEffect;
 let sidebar;
 import {Menu,X,Moon,Sun,Github,ChevronRight,ArrowRight,ArrowLeft} from 'lucide-react';
-import catalog from './manual/catalog.json';
+import manual from './manual/catalog.json';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import Profile from './Profile';
 import './manual.css';
 import './syntax.css';
+const catalog={ru:manual.ru,en};
 
 
 function Contents({toc,ru}){
@@ -70,15 +73,21 @@ function Splitter({right=false,ru}){
    onLostPointerCapture={()=>{if(drag.current&&width!==drag.current.width)save(width);drag.current=null}}/>
 }
 
-export default function Manual({doc:source}){
+export default function Manual({doc:source,english=false}){
  const history=useHistory();
- const doc=React.useMemo(()=>edit(source,catalog[source.lang]),[source]);
+ // A static page has no URL fragment. Read it only after hydration.
+ const [hash,setHash]=useState('');
+ const doc=React.useMemo(()=>{
+  const original=edit(source,catalog.ru);
+  return english ? englishPage(original) : original;
+ },[source,english]);
  const {lang,route,group,title,toc,body,home}=doc;
  const ru=lang==='ru', t=(a,b)=>ru?a:b;
  const [dark,theme]=useState(false),[open,menu]=useState(false);
  const base=useBaseUrl('/');
  const local=path=>base+path.replace(/^\//,'');
- const content=body.replace(/(\s(?:href|src)=["'])\/(?!\/)/g,'$1'+base);
+ const content=React.useMemo(()=>withCopyButtons(body.replace(/(\s(?:href|src)=["'])\/(?!\/)/g,'$1'+base),ru),[body,base,ru]);
+ const alternate=catalog[ru?'en':'ru'].find(page=>page.key===doc.key);
  const list=catalog[lang],index=list.findIndex(x=>x.route===route);
  const groups=Array.from(new Set(list.map(x=>x.group)));
  const first=list.find(x=>x.home);
@@ -92,15 +101,21 @@ export default function Manual({doc:source}){
   }
   if(el&&nav.clientHeight&&(el.offsetTop<nav.scrollTop||el.offsetTop+el.offsetHeight>nav.scrollTop+nav.clientHeight))
    nav.scrollTop=Math.max(0,el.offsetTop-180);
+  const syncHash=()=>setHash(location.hash);
+  syncHash();
+  window.addEventListener('hashchange',syncHash);
   if(location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   const close=e=>{if(e.key==='Escape')menu(false)};
   document.addEventListener('keydown',close);
   return ()=>{
    sidebar={lang,top:nav.scrollTop,expanded:Array.from(nav.querySelectorAll('details'),d=>d.open)};
    document.removeEventListener('keydown',close);
+   window.removeEventListener('hashchange',syncHash);
   };
  },[route]);
  function navigate(e){
+  const button=e.target.closest('button.copy-code');
+  if(button)return copyCode(button,ru);
   const a=e.target.closest('a[href]');
   if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target||a.origin!==location.origin)return;
   if(!catalog.ru.concat(catalog.en).some(p=>local(p.route)===a.pathname))return;
@@ -125,7 +140,7 @@ export default function Manual({doc:source}){
   RF62X-SDK
  </a>
  <a className="git" href="https://github.com/RIFTEK-LLC/RF62X-SDK" aria-label="GitHub"><Github/>GitHub</a>
- <a href={local(catalog[ru?'en':'ru'].find(x=>x.home).route)} className="lang">{ru?'EN':'RU'}</a>
+ <a href={local(alternate.route)+hash} className="lang">{ru?'EN':'RU'}</a>
  <button className="theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={()=>{document.documentElement.dataset.rfTheme=dark?'light':'dark';localStorage.setItem('rf-theme',dark?'light':'dark');theme(!dark)}}>
   <Moon aria-hidden="true"/><Sun aria-hidden="true"/>
  </button>

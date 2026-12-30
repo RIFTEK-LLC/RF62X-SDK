@@ -5,17 +5,16 @@ const sections=(title,lead,items)=>({
 });
 
 function contents(doc,menu){
- const ru=doc.lang==='ru';
  const groups=Array.from(new Set(menu.map(item=>item.group)));
  const entries=groups.map((group,i)=>{
   const pages=menu.filter(p=>p.group===group&&p.route!==doc.route);
   const links=pages.map(p=>'<li><a href="'+p.route+'">'+p.label+'</a></li>').join('');
-  const id=group==='Создание проекта'?'rf62x-sdk-creating-project':ru?'chapter-'+i:'about';
+  const id=group==='Создание проекта'?'rf62x-sdk-creating-project':'chapter-'+i;
   return [id,group,'<ul>'+links+'</ul>'];
  });
- const title=ru?'Оглавление':'Contents';
+ const title='Оглавление';
  const result=sections(title,'',entries);
- const id=ru?'rf62x':'welcome-to-rf62x-sdk-s-documentation';
+ const id='rf62x';
  result.body='<h1 id="'+id+'">'+title+'</h1><div class="book-index">'+result.body+'</div>';
  return result;
 }
@@ -46,10 +45,6 @@ export function edit(doc,menu){
 }
 function original(doc,menu){
  if(doc.key==='index')return {...doc,...contents(doc,menu)};
- if(doc.lang==='en'){
-  if(!doc.home)return doc;
-  return {...doc,lead:'RF62X-SDK is a set of libraries for developing applications that work with RIFTEK RF62X series laser scanners.',body:doc.body.replace('The RF627X SDK consist of two parts:', 'The SDK has two layers:')};
- }
  if(doc.home)return {...doc,...intro};
  let body=doc.body;
  if(doc.key.endsWith('5.running_sdk_examples')){
