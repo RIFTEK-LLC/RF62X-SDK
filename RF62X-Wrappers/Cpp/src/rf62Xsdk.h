@@ -215,11 +215,7 @@ public:
     template<typename T>
     bool set_param(std::string name, T value) {
         auto _param = this->get_param(name);
-        if (_param != nullptr) {
-            _param->setValue(value);
-            return set_param(std::move(_param));
-        }else
-            return false;
+        return _param && _param->setValue(std::move(value)) && set_param(std::move(_param));
     };
     bool set_param(std::shared_ptr<param> param);
     bool set_param_by_key(std::string name, std::string key);
@@ -691,8 +687,7 @@ public:
     template<typename T>
     bool set_param(std::string name, T value) {
         auto _param = this->get_param(name);
-        _param->setValue(value);
-        return set_param(std::move(_param));
+        return _param && _param->setValue(std::move(value)) && set_param(std::move(_param));
     };
     bool set_param(std::shared_ptr<param> param);
     bool set_param_by_key(std::string name, std::string key);
