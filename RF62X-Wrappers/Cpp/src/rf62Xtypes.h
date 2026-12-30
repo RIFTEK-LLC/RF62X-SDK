@@ -6,6 +6,9 @@
 #include <string>
 #include <vector>
 #include <any>
+#include <variant>
+#include <type_traits>
+#include <utility>
 
 #include "SettingsModel.h"
 using namespace cr::utils;
@@ -649,6 +652,95 @@ private:
 };
 
 
+/**
+ * @brief Local copy of a scanner parameter value. Operations do not change
+ * the scanner or the parameter cache. Use getValue<T>() for a known type.
+ *
+ * The left operand determines the result type. Incompatible operands throw
+ * std::invalid_argument and out-of-range results throw std::overflow_error.
+ */
+class API_EXPORT ParamValue
+{
+    friend class param;
+    using Storage = std::variant<
+        uint8_t, uint16_t, uint32_t, uint64_t, int32_t, int64_t, float, double, std::string,
+        std::vector<uint32_t>, std::vector<uint64_t>, std::vector<int32_t>,
+        std::vector<int64_t>, std::vector<float>, std::vector<double>>;
+    Storage data;
+    ParamValue& adjust(const ParamValue& rhs, bool subtract);
+    int compare(const ParamValue& rhs) const;
+    void assign(const ParamValue& rhs);
+
+public:
+    template <typename T, std::enable_if_t<std::is_constructible_v<Storage, T>, int> = 0>
+    ParamValue(T value) : data(std::move(value)) {}
+
+    template <typename T, std::enable_if_t<std::is_constructible_v<Storage, T>, int> = 0>
+    ParamValue& operator=(T value)
+    {
+        assign(ParamValue(std::move(value)));
+        return *this;
+    }
+
+    /**
+     * @brief Extract a value of the exact stored type.
+     *
+     * @return A copy of the value.
+     * @throws std::bad_variant_access if the stored type differs from T.
+     */
+    template <typename T>
+    T as() const &
+    {
+        return std::get<T>(data);
+    }
+    template <typename T>
+    T as() &&
+    {
+        return std::get<T>(std::move(data));
+    }
+    ParamValue& operator+=(const ParamValue& rhs)
+    {
+        return adjust(rhs, false);
+    }
+    ParamValue& operator-=(const ParamValue& rhs)
+    {
+        return adjust(rhs, true);
+    }
+    ParamValue operator+(const ParamValue& rhs) const
+    {
+        auto v = *this;
+        v += rhs;
+        return v;
+    }
+    ParamValue operator-(const ParamValue& rhs) const
+    {
+        auto v = *this;
+        v -= rhs;
+        return v;
+    }
+    bool operator==(const ParamValue& rhs) const;
+    bool operator!=(const ParamValue& rhs) const
+    {
+        return !(*this == rhs);
+    }
+    bool operator<(const ParamValue& rhs) const
+    {
+        return compare(rhs) < 0;
+    }
+    bool operator>(const ParamValue& rhs) const
+    {
+        return compare(rhs) > 0;
+    }
+    bool operator<=(const ParamValue& rhs) const
+    {
+        return compare(rhs) <= 0;
+    }
+    bool operator>=(const ParamValue& rhs) const
+    {
+        return compare(rhs) >= 0;
+    }
+};
+
 class API_EXPORT param
 {
 public:
@@ -663,6 +755,22 @@ public:
     uint16_t getIndex();
     uint32_t getOffset();
     uint32_t getSize();
+
+    using value_type = ParamValue;
+
+    /**
+     * @brief Get the current parameter value without specifying its type.
+     *
+     * @return A local copy. A set_t mask is stored as uint32_t.
+     */
+    value_type getValue() const;
+
+    /**
+     * @brief Update the local parameter after checking its type and limits.
+     *
+     * @return True on success. Use set_param and write_params to update the scanner.
+     */
+    bool setValue(value_type value) const;
 
     template <typename T>
     T getValue() const;

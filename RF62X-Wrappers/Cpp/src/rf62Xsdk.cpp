@@ -7,6 +7,10 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <type_traits>
+#include <limits>
+#include <cmath>
+#include <stdexcept>
 #include <time.h>
 #include <thread>
 
@@ -1193,10 +1197,15 @@ typedef struct value_raw : param_t
 
 
 
+static bool uses_unsigned_slot(const std::string& type)
+{
+    return type == "uint32_t" || type == "set_t" || type == "uint8_t" || type == "uint16_t";
+}
+
 param_t* create_param_from_type(std::string type)
 {
     param_t* p = nullptr;
-    if(type == "uint32_t")
+    if(uses_unsigned_slot(type))
     {
         p = new value_uint32();
         p->type = type;
@@ -1367,7 +1376,8 @@ param::param(void* init_param) :
         param_base = create_param_from_type(std::string(p->base.type));
         param_t* result = (param_t*)param_base;
 
-        if (result->type == "uint32_t")
+        if (!result) throw std::invalid_argument("Unknown parameter type");
+        if (uses_unsigned_slot(result->type))
         {
             result->set_value<value_uint32>(p->val_uint32->value);
             result->name = p->base.name;
@@ -1662,7 +1672,7 @@ param::param(void* init_param) :
 
 param::~param()
 {
-        if (((param_t*)param_base)->type == "uint32_t")
+        if (uses_unsigned_slot(((param_t*)param_base)->type))
         {
             delete ((value_uint32*)param_base);
         }
@@ -1746,9 +1756,213 @@ uint32_t param::getSize()
     return ((param_t*)param_base)->size;
 }
 
+namespace {
+template<class A, class B>
+int compare_numbers(A a, B b)
+{
+    if constexpr (std::is_integral_v<A> && std::is_integral_v<B>) {
+        if constexpr (std::is_signed_v<A> && std::is_unsigned_v<B>)
+            if (a < 0) return -1;
+        if constexpr (std::is_unsigned_v<A> && std::is_signed_v<B>)
+            if (b < 0) return 1;
+    } else if (!std::isfinite(a) || !std::isfinite(b)) {
+        throw std::invalid_argument("Non-finite parameter value");
+    }
+    using Common = std::common_type_t<A, B>;
+    auto lhs = static_cast<Common>(a);
+    auto rhs = static_cast<Common>(b);
+    return lhs < rhs ? -1 : lhs > rhs ? 1 : 0;
+}
+
+// Convert to the device's type, never to the type of a C++ literal.
+template<class T, class U>
+bool convert_number(T& result, U value)
+{
+    using Limits = std::numeric_limits<T>;
+    if constexpr (std::is_integral_v<T>) {
+        if constexpr (!std::is_integral_v<U>) return false;
+        if (compare_numbers(value, (Limits::lowest)()) < 0 ||
+            compare_numbers(value, (Limits::max)()) > 0) return false;
+    } else {
+        if (!std::isfinite(value) || std::fabs(static_cast<long double>(value)) > (Limits::max)())
+            return false;
+    }
+    result = static_cast<T>(value);
+    return true;
+}
+
+template<class T, class Storage>
+bool convert_value(T& target, const Storage& data)
+{
+    if constexpr (std::is_arithmetic_v<T>) {
+        return std::visit([&](const auto& v) {
+            if constexpr (std::is_arithmetic_v<std::decay_t<decltype(v)>>)
+                return convert_number(target, v);
+            return false;
+        }, data);
+    } else {
+        if (auto v = std::get_if<T>(&data)) {
+            target = *v;
+            return true;
+        }
+        return false;
+    }
+}
+
+template<class T, class U>
+T adjusted(T lhs, U rhs, bool subtract)
+{
+    using Limits = std::numeric_limits<T>;
+    if constexpr (std::is_integral_v<T>) {
+        if constexpr (!std::is_integral_v<U>)
+            throw std::invalid_argument("Fractional operand for integer parameter");
+        // Compare magnitudes in unsigned arithmetic, including INT64_MIN.
+        const bool negative = std::is_signed_v<U> && rhs < 0;
+        const auto magnitude = negative ? uint64_t{0} - static_cast<uint64_t>(rhs)
+                                        : static_cast<uint64_t>(rhs);
+        subtract = subtract != negative;
+        const auto current = static_cast<uint64_t>(lhs);
+        const auto room = subtract ? current - static_cast<uint64_t>((Limits::lowest)())
+                                   : static_cast<uint64_t>((Limits::max)()) - current;
+        if (magnitude > room) throw std::overflow_error("Parameter arithmetic overflow");
+        const auto bits = subtract ? current - magnitude : current + magnitude;
+        if constexpr (std::is_signed_v<T>) {
+            if (bits > static_cast<uint64_t>((Limits::max)()))
+                return static_cast<T>(-1 - static_cast<int64_t>(~bits));
+        }
+        return static_cast<T>(bits);
+    } else {
+        const auto delta = static_cast<long double>(rhs);
+        T result;
+        if (!convert_number(result, subtract ? lhs - delta : lhs + delta))
+            throw std::overflow_error("Parameter arithmetic overflow");
+        return result;
+    }
+}
+}
+
+void ParamValue::assign(const ParamValue& rhs)
+{
+    std::visit([&](auto& target) {
+        if (!convert_value(target, rhs.data))
+            throw std::invalid_argument("Incompatible parameter assignment");
+    }, data);
+}
+
+ParamValue& ParamValue::adjust(const ParamValue& rhs, bool subtract)
+{
+    std::visit([&](auto& a, const auto& b) {
+        using A = std::decay_t<decltype(a)>;
+        using B = std::decay_t<decltype(b)>;
+        if constexpr (std::is_arithmetic_v<A> && std::is_arithmetic_v<B>)
+            a = adjusted(a, b, subtract);
+        else
+            throw std::invalid_argument("Arithmetic requires numeric parameters");
+    }, data, rhs.data);
+    return *this;
+}
+
+int ParamValue::compare(const ParamValue& rhs) const
+{
+    return std::visit([](const auto& a, const auto& b) -> int {
+        if constexpr (std::is_arithmetic_v<std::decay_t<decltype(a)>> &&
+                      std::is_arithmetic_v<std::decay_t<decltype(b)>>)
+            return compare_numbers(a, b);
+        throw std::invalid_argument("Ordering requires numeric parameters");
+    }, data, rhs.data);
+}
+
+bool ParamValue::operator==(const ParamValue& rhs) const
+{
+    if (data.index() == rhs.data.index()) return data == rhs.data;
+    constexpr auto numeric = [](const auto& v) { return std::is_arithmetic_v<std::decay_t<decltype(v)>>; };
+    if (!std::visit(numeric, data) || !std::visit(numeric, rhs.data)) return false;
+    return compare(rhs) == 0;
+}
+
+// Keep the type tag and the corresponding storage cast in one place.
+template<class F>
+static decltype(auto) visit_param_value(void* storage, F visit)
+{
+    if (!storage)
+        throw std::bad_variant_access();
+    const auto& type = static_cast<param_t*>(storage)->type;
+    if (uses_unsigned_slot(type)) return visit(*static_cast<value_uint32*>(storage));
+    if (type == "uint64_t") return visit(*static_cast<value_uint64*>(storage));
+    if (type == "int32_t") return visit(*static_cast<value_int32*>(storage));
+    if (type == "int64_t") return visit(*static_cast<value_int64*>(storage));
+    if (type == "float_t") return visit(*static_cast<value_flt*>(storage));
+    if (type == "double_t") return visit(*static_cast<value_dbl*>(storage));
+    if (type == "string_t") return visit(*static_cast<value_str*>(storage));
+    if (type == "u32_arr_t") return visit(*static_cast<array_uint32*>(storage));
+    if (type == "u64_arr_t") return visit(*static_cast<array_uint64*>(storage));
+    if (type == "i32_arr_t") return visit(*static_cast<array_int32*>(storage));
+    if (type == "i64_arr_t") return visit(*static_cast<array_int64*>(storage));
+    if (type == "flt_array_t") return visit(*static_cast<array_flt*>(storage));
+    if (type == "dbl_array_t") return visit(*static_cast<array_dbl*>(storage));
+    throw std::bad_variant_access();
+}
+
+param::value_type param::getValue() const
+{
+    return visit_param_value(param_base, [](const auto& p) -> value_type {
+        if constexpr (std::is_same_v<decltype(p.value), uint32_t>) {
+            if ((p.type == "uint8_t" && p.value > UINT8_MAX) ||
+                (p.type == "uint16_t" && p.value > UINT16_MAX))
+                throw std::overflow_error("Parameter exceeds its declared width");
+            if (p.type == "uint8_t") return static_cast<uint8_t>(p.value);
+            if (p.type == "uint16_t") return static_cast<uint16_t>(p.value);
+        }
+        return p.value;
+    });
+}
+
+bool param::setValue(value_type value) const
+{
+    if (!param_base)
+        return false;
+    return visit_param_value(param_base, [&](auto& p) {
+        using T = std::decay_t<decltype(p.value)>;
+        T candidate;
+        if (!convert_value(candidate, value.data))
+            return false;
+        if constexpr (std::is_same_v<T, uint32_t>) {
+            if ((p.type == "uint8_t" && candidate > UINT8_MAX) ||
+                (p.type == "uint16_t" && candidate > UINT16_MAX)) return false;
+        }
+        if (candidate == p.value) return true; // Including firmware sentinel values.
+        if constexpr (std::is_same_v<T, std::string>) {
+            if (candidate.find('\0') != std::string::npos ||
+                (p.maxLen && candidate.size() >= p.maxLen)) return false;
+        } else {
+            // Missing bounds are represented by two zeroes in the C API.
+            const auto valid = [&](auto n) {
+                return (p.min == 0 && p.max == 0) || (n >= p.min && n <= p.max);
+            };
+            if constexpr (std::is_arithmetic_v<T>) {
+                if (!valid(candidate)) return false;
+                if constexpr (std::is_integral_v<T>) {
+                    if (p.type != "set_t" && !p.valuesEnum.empty() &&
+                        std::none_of(p.valuesEnum.begin(), p.valuesEnum.end(),
+                            [&](const auto& entry) { return std::get<0>(entry) == candidate; }))
+                        return false;
+                }
+            } else {
+                if ((p.maxCount && candidate.size() > p.maxCount) ||
+                    !std::all_of(candidate.begin(), candidate.end(), valid)) return false;
+                p.count = static_cast<uint32_t>(candidate.size());
+            }
+        }
+        p.value = std::move(candidate);
+        return true;
+    });
+}
+
 template<> uint32_t param::getValue<uint32_t>() const
 {
-    return ((value_uint32*)param_base)->value;
+    if (!param_base || !uses_unsigned_slot(static_cast<param_t*>(param_base)->type))
+        throw std::bad_variant_access();
+    return static_cast<value_uint32*>(param_base)->value;
 }
 template<> uint32_t param::getDefValue<uint32_t>() const
 {
@@ -1760,8 +1974,7 @@ template<> ValueEnum<uint32_t> param::getEnum<uint32_t>() const
 }
 template<> bool param::setValue(uint32_t value) const
 {
-    ((value_uint32*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 template<> uint32_t param::getMin<uint32_t>() const
 {
@@ -1777,9 +1990,69 @@ template<> uint32_t param::getStep<uint32_t>() const
 }
 
 
+template<> uint8_t param::getValue<uint8_t>() const
+{
+    return getValue().as<uint8_t>();
+}
+template<> bool param::setValue(uint8_t value) const
+{
+    return setValue(value_type{value});
+}
+template<> uint8_t param::getDefValue<uint8_t>() const
+{
+    return static_cast<uint8_t>(getDefValue<uint32_t>());
+}
+template<> uint8_t param::getMin<uint8_t>() const
+{
+    return static_cast<uint8_t>(getMin<uint32_t>());
+}
+template<> uint8_t param::getMax<uint8_t>() const
+{
+    return static_cast<uint8_t>(getMax<uint32_t>());
+}
+template<> uint8_t param::getStep<uint8_t>() const
+{
+    return static_cast<uint8_t>(getStep<uint32_t>());
+}
+template<> ValueEnum<uint8_t> param::getEnum<uint8_t>() const
+{
+    const auto& items = static_cast<value_uint32*>(param_base)->valuesEnum;
+    return ValueEnum<uint8_t>({items.begin(), items.end()});
+}
+
+template<> uint16_t param::getValue<uint16_t>() const
+{
+    return getValue().as<uint16_t>();
+}
+template<> bool param::setValue(uint16_t value) const
+{
+    return setValue(value_type{value});
+}
+template<> uint16_t param::getDefValue<uint16_t>() const
+{
+    return static_cast<uint16_t>(getDefValue<uint32_t>());
+}
+template<> uint16_t param::getMin<uint16_t>() const
+{
+    return static_cast<uint16_t>(getMin<uint32_t>());
+}
+template<> uint16_t param::getMax<uint16_t>() const
+{
+    return static_cast<uint16_t>(getMax<uint32_t>());
+}
+template<> uint16_t param::getStep<uint16_t>() const
+{
+    return static_cast<uint16_t>(getStep<uint32_t>());
+}
+template<> ValueEnum<uint16_t> param::getEnum<uint16_t>() const
+{
+    const auto& items = static_cast<value_uint32*>(param_base)->valuesEnum;
+    return ValueEnum<uint16_t>({items.begin(), items.end()});
+}
+
 template<> uint64_t param::getValue<uint64_t>() const
 {
-    return ((value_uint64*)param_base)->value;
+    return getValue().as<uint64_t>();
 }
 template<> uint64_t param::getDefValue<uint64_t>() const
 {
@@ -1791,8 +2064,7 @@ template<> ValueEnum<uint64_t> param::getEnum<uint64_t>() const
 }
 template<> bool param::setValue(uint64_t value) const
 {
-    ((value_uint64*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 template<> uint64_t param::getMin<uint64_t>() const
 {
@@ -1810,7 +2082,7 @@ template<> uint64_t param::getStep<uint64_t>() const
 
 template<> int32_t param::getValue<int32_t>() const
 {
-    return ((value_int32*)param_base)->value;
+    return getValue().as<int32_t>();
 }
 template<> int32_t param::getDefValue<int32_t>() const
 {
@@ -1822,8 +2094,10 @@ template<> ValueEnum<int32_t> param::getEnum<int32_t>() const
 }
 template<> bool param::setValue(int32_t value) const
 {
-    ((value_int32*)param_base)->value = value;
-    return true;
+    // Existing examples use non-negative int literals for uint32_t parameters.
+    if (value >= 0 && param_base && uses_unsigned_slot(static_cast<param_t*>(param_base)->type))
+        return setValue(static_cast<uint32_t>(value));
+    return setValue(value_type{std::move(value)});
 }
 template<> int32_t param::getMin<int32_t>() const
 {
@@ -1841,7 +2115,7 @@ template<> int32_t param::getStep<int32_t>() const
 
 template<> int64_t param::getValue<int64_t>() const
 {
-    return ((value_int64*)param_base)->value;
+    return getValue().as<int64_t>();
 }
 template<> int64_t param::getDefValue<int64_t>() const
 {
@@ -1853,8 +2127,7 @@ template<> ValueEnum<int64_t> param::getEnum<int64_t>() const
 }
 template<> bool param::setValue(int64_t value) const
 {
-    ((value_int64*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 template<> int64_t param::getMin<int64_t>() const
 {
@@ -1872,7 +2145,7 @@ template<> int64_t param::getStep<int64_t>() const
 
 template<> float param::getValue<float>() const
 {
-    return ((value_flt*)param_base)->value;
+    return getValue().as<float>();
 }
 template<> float param::getDefValue<float>() const
 {
@@ -1880,8 +2153,7 @@ template<> float param::getDefValue<float>() const
 }
 template<> bool param::setValue(float value) const
 {
-    ((value_flt*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 template<> float param::getMin<float>() const
 {
@@ -1899,7 +2171,7 @@ template<> float param::getStep<float>() const
 
 template<> double param::getValue<double>() const
 {
-    return ((value_dbl*)param_base)->value;
+    return getValue().as<double>();
 }
 template<> double param::getDefValue<double>() const
 {
@@ -1907,8 +2179,7 @@ template<> double param::getDefValue<double>() const
 }
 template<> bool param::setValue(double value) const
 {
-    ((value_dbl*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 template<> double param::getMin<double>() const
 {
@@ -1926,7 +2197,7 @@ template<> double param::getStep<double>() const
 
 template<> std::vector<uint32_t> param::getValue<std::vector<uint32_t>>() const
 {
-    return ((array_uint32*)param_base)->value;
+    return getValue().as<std::vector<uint32_t>>();
 }
 template<> std::vector<uint32_t> param::getDefValue<std::vector<uint32_t>>() const
 {
@@ -1934,13 +2205,12 @@ template<> std::vector<uint32_t> param::getDefValue<std::vector<uint32_t>>() con
 }
 template<> bool param::setValue(std::vector<uint32_t> value) const
 {
-    ((array_uint32*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 
 template<> std::vector<int32_t> param::getValue<std::vector<int32_t>>() const
 {
-    return ((array_int32*)param_base)->value;
+    return getValue().as<std::vector<int32_t>>();
 }
 template<> std::vector<int32_t> param::getDefValue<std::vector<int32_t>>() const
 {
@@ -1948,13 +2218,12 @@ template<> std::vector<int32_t> param::getDefValue<std::vector<int32_t>>() const
 }
 template<> bool param::setValue(std::vector<int32_t> value) const
 {
-    ((array_int32*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 
 template<> std::vector<uint64_t> param::getValue<std::vector<uint64_t>>() const
 {
-    return ((array_uint64*)param_base)->value;
+    return getValue().as<std::vector<uint64_t>>();
 }
 template<> std::vector<uint64_t> param::getDefValue<std::vector<uint64_t>>() const
 {
@@ -1962,14 +2231,13 @@ template<> std::vector<uint64_t> param::getDefValue<std::vector<uint64_t>>() con
 }
 template<> bool param::setValue(std::vector<uint64_t> value) const
 {
-    ((array_uint64*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 
 
 template<> std::vector<int64_t> param::getValue<std::vector<int64_t>>() const
 {
-    return ((array_int64*)param_base)->value;
+    return getValue().as<std::vector<int64_t>>();
 }
 template<> std::vector<int64_t> param::getDefValue<std::vector<int64_t>>() const
 {
@@ -1977,13 +2245,12 @@ template<> std::vector<int64_t> param::getDefValue<std::vector<int64_t>>() const
 }
 template<> bool param::setValue(std::vector<int64_t> value) const
 {
-    ((array_int64*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 
 template<> std::vector<float> param::getValue<std::vector<float>>() const
 {
-    return ((array_flt*)param_base)->value;
+    return getValue().as<std::vector<float>>();
 }
 template<> std::vector<float> param::getDefValue<std::vector<float>>() const
 {
@@ -1991,13 +2258,12 @@ template<> std::vector<float> param::getDefValue<std::vector<float>>() const
 }
 template<> bool param::setValue(std::vector<float> value) const
 {
-    ((array_flt*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 
 template<> std::vector<double> param::getValue<std::vector<double>>() const
 {
-    return ((array_dbl*)param_base)->value;
+    return getValue().as<std::vector<double>>();
 }
 template<> std::vector<double> param::getDefValue<std::vector<double>>() const
 {
@@ -2005,13 +2271,12 @@ template<> std::vector<double> param::getDefValue<std::vector<double>>() const
 }
 template<> bool param::setValue(std::vector<double> value) const
 {
-    ((array_dbl*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 
 template<> std::string param::getValue<std::string>() const
 {
-    return ((value_str*)param_base)->value;
+    return getValue().as<std::string>();
 }
 template<> std::string param::getDefValue<std::string>() const
 {
@@ -2019,19 +2284,26 @@ template<> std::string param::getDefValue<std::string>() const
 }
 template<> bool param::setValue(std::string value) const
 {
-    ((value_str*)param_base)->value = value;
-    return true;
+    return setValue(value_type{std::move(value)});
 }
 template<> bool param::setValue(char const* value) const
 {
-    ((value_str*)param_base)->value = value;
-    return true;
+    return value && setValue(std::string(value));
 }
 
 
+template<> bool param::setValue(char* value) const
+{
+    return value && setValue(std::string(value));
+}
+template<> bool param::setValue(bool value) const
+{
+    return setValue(static_cast<uint32_t>(value));
+}
+
 template<> const std::string param::getValue<const std::string>() const
 {
-    return ((value_str*)param_base)->value;
+    return getValue().as<std::string>();
 }
 template<> const std::string param::getDefValue<const std::string>() const
 {
@@ -3327,6 +3599,7 @@ bool rf627old::save_params(PROTOCOLS protocol)
 
 std::shared_ptr<param> rf627old::get_param(std::string param_name)
 {
+    std::lock_guard<std::mutex> lock(param_mutex);
     parameter_t* p = get_parameter(
                 (scanner_base_t*)this->scanner_base, param_name.c_str());
 
@@ -3338,83 +3611,17 @@ std::shared_ptr<param> rf627old::get_param(std::string param_name)
     return nullptr;
 }
 
-parameter_t* create_parameter_from_type(std::string type)
-{
-    parameter_t* p = NULL;
-    if (type == "uint32_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->val_uint32 = (value_uint32_t*)calloc(1, sizeof (value_uint32_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::UINT_PARAM_TYPE].c_str();
-    }else if (type == "uint64_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->val_uint64 = (value_uint64_t*)calloc(1, sizeof (value_uint64_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::UINT64_PARAM_TYPE].c_str();
-    }else if (type ==  "int32_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->val_int32 = (value_int32_t*)calloc(1, sizeof (value_int32_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::INT_PARAM_TYPE].c_str();
-    }else if (type ==  "int64_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->val_int64 = (value_int64_t*)calloc(1, sizeof (value_int64_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::INT64_PARAM_TYPE].c_str();
-    }else if (type ==  "float_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->val_flt = (value_flt_t*)calloc(1, sizeof (value_flt_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::FLOAT_PARAM_TYPE].c_str();
-    }else if(type ==  "double_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->val_dbl = (value_dbl_t*)calloc(1, sizeof (value_dbl_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::DOUBLE_PARAM_TYPE].c_str();
-    }else if (type ==  "u32_arr_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->arr_uint32 = (array_uint32_t*)calloc(1, sizeof (array_uint32_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::UINT32_ARRAY_PARAM_TYPE].c_str();
-    }else if (type ==  "u64_arr_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->arr_uint64 = (array_uint64_t*)calloc(1, sizeof (array_uint64_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::UINT64_ARRAY_PARAM_TYPE].c_str();
-    }else if (type ==  "i32_arr_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->arr_int32 = (array_int32_t*)calloc(1, sizeof (array_int32_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::INT32_ARRAY_PARAM_TYPE].c_str();
-    }else if (type ==  "i64_arr_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->arr_int64 = (array_int64_t*)calloc(1, sizeof (array_int64_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::INT64_ARRAY_PARAM_TYPE].c_str();
-    }else if (type ==  "flt_array_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->arr_flt = (array_flt_t*)calloc(1, sizeof (array_flt_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::FLT_ARRAY_PARAM_TYPE].c_str();
-    }else if (type ==  "dbl_array_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->arr_dbl = (array_dbl_t*)calloc(1, sizeof (array_dbl_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::DBL_ARRAY_PARAM_TYPE].c_str();
-    }else if (type ==  "string_t")
-    {
-        p = (parameter_t*)calloc(1, sizeof (parameter_t));
-        p->val_str = (value_str_t*)calloc(1, sizeof (value_str_t));
-        p->base.type = (char*)param_value_types[(uint8_t)PARAM_VALUE_TYPE::STRING_PARAM_TYPE].c_str();
-    }
-    return p;
-}
-
 bool rf627old::set_param(std::shared_ptr<param> param)
 {
-    parameter_t* p = create_parameter_from_type(param->getType().c_str());
+    if (!param || param->getName().empty())
+        return false;
+    parameter_t* p = ::create_parameter_from_type(param->getType().c_str());
     if (p != NULL)
     {
+        auto release = [this](parameter_t* value) {
+            free_parameter(value, ((scanner_base_t*)scanner_base)->type);
+        };
+        std::unique_ptr<parameter_t, decltype(release)> owner(p, release);
         if (strlen(param->getName().c_str()) > 0)
         {
             p->base.name = (char*)calloc(strlen(param->getName().c_str()) + 1, sizeof(char));
@@ -3434,9 +3641,10 @@ bool rf627old::set_param(std::shared_ptr<param> param)
         if (param->getType() == "string_t")
         {
             std::string new_value = param->getValue<std::string>();
-            delete[] p->val_str->value;
-            p->val_str->value = new char[new_value.length() + 1];
-            strcpy(p->val_str->value, new_value.c_str());
+            p->val_str->value = (char*)calloc(new_value.size() + 1, sizeof(char));
+            if (!p->val_str->value)
+                return false;
+            memcpy(p->val_str->value, new_value.c_str(), new_value.size() + 1);
             p->base.size = new_value.length() + 1;
         }
         else if (param->getType() == "int32_t")
@@ -3447,7 +3655,7 @@ bool rf627old::set_param(std::shared_ptr<param> param)
         {
             p->val_int64->value = param->getValue<int64_t>();
         }
-        else if (param->getType() == "uint32_t")
+        else if (uses_unsigned_slot(param->getType()))
         {
             p->val_uint32->value = param->getValue<uint32_t>();
         }
@@ -3511,11 +3719,10 @@ bool rf627old::set_param(std::shared_ptr<param> param)
                 p->arr_dbl->value[j] = v[j];
             p->base.size = v.size() * sizeof (rfDouble);
         }
-        param_mutex.lock();
-        set_parameter((scanner_base_t*)this->scanner_base, p);
-        param_mutex.unlock();
-        free_parameter(p, ((scanner_base_t*)this->scanner_base)->type);
-        return true;
+        else
+            return false;
+        std::lock_guard<std::mutex> lock(param_mutex);
+        return set_parameter((scanner_base_t*)scanner_base, p) != 0;
     }
     return false;
 }
@@ -3523,8 +3730,14 @@ bool rf627old::set_param(std::shared_ptr<param> param)
 bool rf627old::set_param_by_key(std::string name, std::string key)
 {
     auto _param = this->get_param(name);
-    _param->setValue(_param->getEnum<uint32_t>().getValue(key));
-    return set_param(std::move(_param));
+    if (!_param || !uses_unsigned_slot(_param->getType()) || _param->getType() == "set_t")
+        return false;
+    for (const auto& item : _param->getEnum<uint32_t>().getItemList())
+    {
+        if (std::get<1>(item) == key)
+            return _param->setValue<uint32_t>(std::get<0>(item)) && set_param(_param);
+    }
+    return false;
 }
 
 
@@ -4207,24 +4420,28 @@ bool rf627smart::load_recovery_params(PROTOCOLS protocol)
 
 std::shared_ptr<param> rf627smart::get_param(std::string param_name)
 {
-    param_mutex.lock();
+    std::lock_guard<std::mutex> lock(param_mutex);
     parameter_t* p = get_parameter(
                 (scanner_base_t*)this->scanner_base, param_name.c_str());
     if (p != nullptr)
     {
         std::shared_ptr<param> result = std::make_shared<param>(p);
-        param_mutex.unlock();
         return result;
     }
-    param_mutex.unlock();
     return nullptr;
 }
 
 bool rf627smart::set_param(std::shared_ptr<param> param)
 {
-    parameter_t* p = create_parameter_from_type(param->getType().c_str());
+    if (!param || param->getName().empty())
+        return false;
+    parameter_t* p = ::create_parameter_from_type(param->getType().c_str());
     if (p != NULL)
     {
+        auto release = [this](parameter_t* value) {
+            free_parameter(value, ((scanner_base_t*)scanner_base)->type);
+        };
+        std::unique_ptr<parameter_t, decltype(release)> owner(p, release);
         if (strlen(param->getName().c_str()) > 0)
         {
             p->base.name = (char*)calloc(strlen(param->getName().c_str()) + 1, sizeof(char));
@@ -4244,9 +4461,10 @@ bool rf627smart::set_param(std::shared_ptr<param> param)
         if (param->getType() == "string_t")
         {
             std::string new_value = param->getValue<std::string>();
-            delete[] p->val_str->value;
-            p->val_str->value = new char[new_value.length() + 1];
-            strcpy(p->val_str->value, new_value.c_str());
+            p->val_str->value = (char*)calloc(new_value.size() + 1, sizeof(char));
+            if (!p->val_str->value)
+                return false;
+            memcpy(p->val_str->value, new_value.c_str(), new_value.size() + 1);
             p->base.size = new_value.length() + 1;
         }
         else if (param->getType() == "int32_t")
@@ -4257,7 +4475,7 @@ bool rf627smart::set_param(std::shared_ptr<param> param)
         {
             p->val_int64->value = param->getValue<int64_t>();
         }
-        else if (param->getType() == "uint32_t")
+        else if (uses_unsigned_slot(param->getType()))
         {
             p->val_uint32->value = param->getValue<uint32_t>();
         }
@@ -4321,11 +4539,10 @@ bool rf627smart::set_param(std::shared_ptr<param> param)
                 p->arr_dbl->value[j] = v[j];
             p->base.size = v.size() * sizeof (rfDouble);
         }
-        param_mutex.lock();
-        set_parameter((scanner_base_t*)this->scanner_base, p);
-        param_mutex.unlock();
-        free_parameter(p, ((scanner_base_t*)this->scanner_base)->type);
-        return true;
+        else
+            return false;
+        std::lock_guard<std::mutex> lock(param_mutex);
+        return set_parameter((scanner_base_t*)scanner_base, p) != 0;
     }
     return false;
 }
@@ -4333,8 +4550,14 @@ bool rf627smart::set_param(std::shared_ptr<param> param)
 bool rf627smart::set_param_by_key(std::string name, std::string key)
 {
     auto _param = this->get_param(name);
-    _param->setValue(_param->getEnum<uint32_t>().getValue(key));
-    return set_param(std::move(_param));
+    if (!_param || !uses_unsigned_slot(_param->getType()) || _param->getType() == "set_t")
+        return false;
+    for (const auto& item : _param->getEnum<uint32_t>().getItemList())
+    {
+        if (std::get<1>(item) == key)
+            return _param->setValue<uint32_t>(std::get<0>(item)) && set_param(_param);
+    }
+    return false;
 }
 
 bool rf627smart::start_dump_recording(uint32_t count_of_profiles)
@@ -4946,6 +5169,8 @@ void sdk_cleanup()
     }
 }
 
+template class ValueEnum<uint8_t>;
+template class ValueEnum<uint16_t>;
 template class ValueEnum<uint32_t>;
 template class ValueEnum<uint64_t>;
 template class ValueEnum<int32_t>;
