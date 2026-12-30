@@ -658,6 +658,7 @@ private:
  *
  * The left operand determines the result type. Incompatible operands throw
  * std::invalid_argument and out-of-range results throw std::overflow_error.
+ * Division by zero throws std::domain_error.
  */
 class API_EXPORT ParamValue
 {
@@ -667,7 +668,9 @@ class API_EXPORT ParamValue
         std::vector<uint32_t>, std::vector<uint64_t>, std::vector<int32_t>,
         std::vector<int64_t>, std::vector<float>, std::vector<double>>;
     Storage data;
-    ParamValue& adjust(const ParamValue& rhs, bool subtract);
+    enum class Op { add, subtract, multiply, divide, remainder };
+    ParamValue& apply(const ParamValue& rhs, Op op);
+    bool equals(const ParamValue& rhs) const;
     int compare(const ParamValue& rhs) const;
     void assign(const ParamValue& rhs);
 
@@ -700,44 +703,95 @@ public:
     }
     ParamValue& operator+=(const ParamValue& rhs)
     {
-        return adjust(rhs, false);
+        return apply(rhs, Op::add);
     }
     ParamValue& operator-=(const ParamValue& rhs)
     {
-        return adjust(rhs, true);
+        return apply(rhs, Op::subtract);
     }
-    ParamValue operator+(const ParamValue& rhs) const
+    ParamValue& operator*=(const ParamValue& rhs)
     {
-        auto v = *this;
-        v += rhs;
-        return v;
+        return apply(rhs, Op::multiply);
     }
-    ParamValue operator-(const ParamValue& rhs) const
+    ParamValue& operator/=(const ParamValue& rhs)
     {
-        auto v = *this;
-        v -= rhs;
-        return v;
+        return apply(rhs, Op::divide);
     }
-    bool operator==(const ParamValue& rhs) const;
-    bool operator!=(const ParamValue& rhs) const
+    ParamValue& operator%=(const ParamValue& rhs)
     {
-        return !(*this == rhs);
+        return apply(rhs, Op::remainder);
     }
-    bool operator<(const ParamValue& rhs) const
+    ParamValue& operator++()
     {
-        return compare(rhs) < 0;
+        return *this += 1;
     }
-    bool operator>(const ParamValue& rhs) const
+    ParamValue& operator--()
     {
-        return compare(rhs) > 0;
+        return *this -= 1;
     }
-    bool operator<=(const ParamValue& rhs) const
+    ParamValue operator++(int)
     {
-        return compare(rhs) <= 0;
+        auto old = *this;
+        ++*this;
+        return old;
     }
-    bool operator>=(const ParamValue& rhs) const
+    ParamValue operator--(int)
     {
-        return compare(rhs) >= 0;
+        auto old = *this;
+        --*this;
+        return old;
+    }
+
+    // Non-members also allow a literal on the left, e.g. 10 + value.
+    friend ParamValue operator+(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs += rhs;
+        return lhs;
+    }
+    friend ParamValue operator-(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs -= rhs;
+        return lhs;
+    }
+    friend ParamValue operator*(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs *= rhs;
+        return lhs;
+    }
+    friend ParamValue operator/(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs /= rhs;
+        return lhs;
+    }
+    friend ParamValue operator%(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs %= rhs;
+        return lhs;
+    }
+
+    friend bool operator==(const ParamValue& a, const ParamValue& b)
+    {
+        return a.equals(b);
+    }
+    friend bool operator!=(const ParamValue& a, const ParamValue& b)
+    {
+        return !(a == b);
+    }
+    friend bool operator<(const ParamValue& a, const ParamValue& b)
+    {
+        return a.compare(b) < 0;
+    }
+    friend bool operator>(const ParamValue& a, const ParamValue& b)
+    {
+        return a.compare(b) > 0;
+    }
+    friend bool operator<=(const ParamValue& a, const ParamValue& b)
+    {
+        return a.compare(b) <= 0;
+    }
+    friend bool operator>=(const ParamValue& a, const ParamValue& b)
+    {
+        return a.compare(b) >= 0;
     }
 };
 

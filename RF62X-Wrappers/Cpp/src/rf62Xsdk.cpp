@@ -1809,6 +1809,66 @@ bool convert_value(T& target, const Storage& data)
     }
 }
 
+// Use magnitudes so INT64_MIN and mixed signed/unsigned operands never
+// overflow while computing a product, quotient or remainder.
+template<class T>
+uint64_t magnitude(T n)
+{
+    const auto bits = static_cast<uint64_t>(n);
+    return n < 0 ? uint64_t{0} - bits : bits;
+}
+
+template<class T>
+T checked_integer(uint64_t n, bool negative)
+{
+    using Limits = std::numeric_limits<T>;
+    if (negative && n) {
+        if (n > magnitude((Limits::lowest)()))
+            throw std::overflow_error("Negative parameter result out of range");
+        return static_cast<T>(-1 - static_cast<int64_t>(n - 1));
+    }
+    if (n > static_cast<uint64_t>((Limits::max)()))
+        throw std::overflow_error("Positive parameter result out of range");
+    return static_cast<T>(n);
+}
+
+template<class T, class U>
+T product(T a, U b)
+{
+    if constexpr (std::is_integral_v<T> && std::is_integral_v<U>) {
+        const auto x = magnitude(a), y = magnitude(b);
+        if (y && x > UINT64_MAX / y)
+            throw std::overflow_error("Parameter multiplication overflow");
+        return checked_integer<T>(x * y, (a < 0) != (b < 0));
+    } else if constexpr (std::is_floating_point_v<T>) {
+        T result;
+        if (!convert_number(result, static_cast<long double>(a) * b))
+            throw std::overflow_error("Parameter multiplication overflow");
+        return result;
+    } else {
+        throw std::invalid_argument("Fractional operand for integer parameter");
+    }
+}
+
+template<class T, class U>
+T quotient(T a, U b, bool remainder)
+{
+    if (b == 0) throw std::domain_error("Division by zero");
+    if constexpr (std::is_integral_v<T> && std::is_integral_v<U>) {
+        const auto x = magnitude(a), y = magnitude(b);
+        if (remainder) return checked_integer<T>(x % y, a < 0);
+        return checked_integer<T>(x / y, (a < 0) != (b < 0));
+    } else if constexpr (std::is_floating_point_v<T>) {
+        if (remainder) throw std::invalid_argument("Remainder requires integer operands");
+        T result;
+        if (!std::isfinite(b) || !convert_number(result, static_cast<long double>(a) / b))
+            throw std::overflow_error("Invalid parameter quotient");
+        return result;
+    } else {
+        throw std::invalid_argument("Fractional operand for integer parameter");
+    }
+}
+
 template<class T, class U>
 T adjusted(T lhs, U rhs, bool subtract)
 {
@@ -1849,15 +1909,21 @@ void ParamValue::assign(const ParamValue& rhs)
     }, data);
 }
 
-ParamValue& ParamValue::adjust(const ParamValue& rhs, bool subtract)
+ParamValue& ParamValue::apply(const ParamValue& rhs, Op op)
 {
     std::visit([&](auto& a, const auto& b) {
         using A = std::decay_t<decltype(a)>;
         using B = std::decay_t<decltype(b)>;
-        if constexpr (std::is_arithmetic_v<A> && std::is_arithmetic_v<B>)
-            a = adjusted(a, b, subtract);
-        else
-            throw std::invalid_argument("Arithmetic requires numeric parameters");
+        if constexpr (std::is_arithmetic_v<A> && std::is_arithmetic_v<B>) {
+            switch (op) {
+            case Op::add:      a = adjusted(a, b, false); return;
+            case Op::subtract: a = adjusted(a, b, true); return;
+            case Op::multiply: a = product(a, b); return;
+            case Op::divide:   a = quotient(a, b, false); return;
+            case Op::remainder:a = quotient(a, b, true); return;
+            }
+        }
+        throw std::invalid_argument("Arithmetic requires numeric parameters");
     }, data, rhs.data);
     return *this;
 }
@@ -1872,7 +1938,7 @@ int ParamValue::compare(const ParamValue& rhs) const
     }, data, rhs.data);
 }
 
-bool ParamValue::operator==(const ParamValue& rhs) const
+bool ParamValue::equals(const ParamValue& rhs) const
 {
     if (data.index() == rhs.data.index()) return data == rhs.data;
     constexpr auto numeric = [](const auto& v) { return std::is_arithmetic_v<std::decay_t<decltype(v)>>; };
