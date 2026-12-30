@@ -689,6 +689,7 @@ ApproxTable_v6::ApproxTable_v6(void* base) : ApproxTable()
 
 ApproxTable_v6::~ApproxTable_v6()
 {
+    clearBase(m_approxTableBase);
 }
 
 std::string ApproxTable_v6::getVersion()
@@ -711,7 +712,7 @@ bool ApproxTable_v6::saveToFile(std::string fileName)
         std::ofstream file(fileName, std::ios::out | std::ios::binary);
         file.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
         file.close();
-        return true;
+        return file.good();
     }
 
     return false;
@@ -719,8 +720,9 @@ bool ApproxTable_v6::saveToFile(std::string fileName)
 
 bool ApproxTable_v6::parseFromBytes(std::vector<uint8_t> bytes)
 {
-    convert_approximation_table_from_bytes(
-                (rf627_approx_table_t*)m_approxTableBase, (char*)bytes.data(), (uint32_t)bytes.size());
+    if (bytes.size() > UINT32_MAX || !convert_approximation_table_from_bytes(
+                (rf627_approx_table_t*)m_approxTableBase, (char*)bytes.data(), (uint32_t)bytes.size()))
+        return false;
 
     return convertFromBase(m_approxTableBase);
 }
@@ -730,12 +732,12 @@ std::vector<uint8_t> ApproxTable_v6::convertToBytes()
     uint32_t data_size = 0;
     char* data = nullptr;
 
-    convertToBase(m_approxTableBase);
+    if (!convertToBase(m_approxTableBase))
+        return {};
 
     bool result = convert_approximation_table_to_bytes(
                 (rf627_approx_table_t*)m_approxTableBase, &data, &data_size);
 
-    std::cout << data_size << std::endl;
     if (result && data_size > 0)
     {
         auto bytes = std::vector<uint8_t>(data, data + data_size);
@@ -859,11 +861,11 @@ bool ApproxTable_v6::convertFromBase(void* base)
         for (int i = 0; i < table_v6->width; i++){
             if (table_v6->poly_coef_x)
                 for (int j = 0; j < table_v6->polynomial_degree_x; j++)
-                    coeffsX[i][j] = table_v6->poly_coef_x[(i * table_v6->polynomial_degree_x + j) * sizeof(float)];
+                    coeffsX[i][j] = table_v6->poly_coef_x[(i * table_v6->polynomial_degree_x + j)];
 
             if (table_v6->poly_coef_z)
                 for (int j = 0; j < table_v6->polynomial_degree_z; j++)
-                    coeffsZ[i][j] = table_v6->poly_coef_z[(i * table_v6->polynomial_degree_z + j) * sizeof(float)];
+                    coeffsZ[i][j] = table_v6->poly_coef_z[(i * table_v6->polynomial_degree_z + j)];
         }
 
         setProperty("crc_x", table_v6->crc_x);
@@ -884,13 +886,10 @@ bool ApproxTable_v6::convertFromBase(void* base)
 
 bool ApproxTable_v6::convertToBase(void* base)
 {
-    if (((rf627_approx_table_t*)base)->table_v6 == nullptr)
-    {
-        ((rf627_approx_table_t*)base)->table_v6 =
-                (rf627_smart_approx_table_v6_t*)calloc(1, sizeof (rf627_smart_approx_table_v6_t));
-    }
-
-    rf627_smart_approx_table_v6_t* table = ((rf627_approx_table_t*)base)->table_v6;
+    if (!base)
+        return false;
+    rf627_smart_approx_table_v6_t values{};
+    auto* table = &values;
     table->version = props("version")->getValue<unsigned int>();
     table->crc_x = props("crc_x")->getValue<unsigned int>();
     table->crc_z = props("crc_z")->getValue<unsigned int>();
@@ -905,15 +904,30 @@ bool ApproxTable_v6::convertToBase(void* base)
     auto poly_coef_x = props("poly_coef_x")->getValue<std::vector<std::vector<float>>>();
     auto poly_coef_z = props("poly_coef_z")->getValue<std::vector<std::vector<float>>>();
 
+    if (!table->width || !table->polynomial_degree_x || !table->polynomial_degree_z ||
+            poly_coef_x.size() != table->width || poly_coef_z.size() != table->width)
+        return false;
+    for (size_t i = 0; i < table->width; ++i)
+        if (poly_coef_x[i].size() != table->polynomial_degree_x ||
+                poly_coef_z[i].size() != table->polynomial_degree_z)
+            return false;
 
-    if (!table->poly_coef_x)
+    table = (rf627_smart_approx_table_v6_t*)calloc(1, sizeof(values));
+    if (!table)
+        return false;
+    *table = values;
+    table->poly_coef_x = (float*)calloc(table->width, table->polynomial_degree_x * sizeof(float));
+    table->poly_coef_z = (float*)calloc(table->width, table->polynomial_degree_z * sizeof(float));
+    if (!table->poly_coef_x || !table->poly_coef_z)
     {
-        table->poly_coef_x = (float*)calloc(table->width * table->polynomial_degree_x, sizeof (float));
+        free(table->poly_coef_x);
+        free(table->poly_coef_z);
+        free(table);
+        return false;
     }
-    if (!table->poly_coef_z)
-    {
-        table->poly_coef_z = (float*)calloc(table->width * table->polynomial_degree_z, sizeof (float));
-    }
+    clearBase(base);
+    ((rf627_approx_table_t*)base)->version = 6;
+    ((rf627_approx_table_t*)base)->table_v6 = table;
 
     for (int i = 0; i < table->width; i++)
     {
@@ -4652,16 +4666,13 @@ bool rf627smart::set_approximation_table(std::shared_ptr<ApproxTable> table)
         bool result = false;
 
         if (table->getVersion() == "6"){
-            rf627_approx_table_t* _table = (rf627_approx_table_t*)calloc(1, sizeof (rf627_approx_table_t));
-            _table->version = 6;
-
-            table->convertToBase(_table);
-
+            rf627_approx_table_t native{};
+            native.version = 6;
+            if (!table->convertToBase(&native))
+                return false;
             result = set_approximation_table_to_scanner(
-                        (scanner_base_t*)scanner_base, _table, 3000);
-
-            table->clearBase(_table);
-            free(_table);
+                        (scanner_base_t*)scanner_base, &native, 3000);
+            table->clearBase(&native);
 
         }
 
