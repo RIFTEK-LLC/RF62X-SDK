@@ -959,44 +959,14 @@ namespace SDK
                 /// <returns>true on success</returns>
                 public bool StartDumpRecording(uint countOfProfiles)
                 {
-                    if (isConnected)
-                    {
-                        // Get parameter of user_dump_capacity
-                        Parameter<uint> user_dump_capacity = GetParam("user_dump_capacity");
-                        if (user_dump_capacity != null && user_dump_capacity.type == "uint32_t")
-                        {
-                            user_dump_capacity.SetValue(countOfProfiles);
-                            SetParam(user_dump_capacity);
-                        }
-                        else
-                        {
-                            return false;
-                        }
-
-                        // Get parameter of user_dump_enabled
-                        Parameter<uint> user_dump_enabled = GetParam("user_dump_enabled");
-                        if (user_dump_enabled != null && user_dump_enabled.type == "uint32_t")
-                        {
-                            var response = user_dump_enabled.valuesEnum.Find(delegate (Parameter<uint>.ValuesEnum v) {
-                                return v.GetKey() == "TRUE";
-                            });
-                            user_dump_enabled.SetValue(response.GetValue());
-
-                            SetParam(user_dump_enabled);
-                        }
-                        else
-                        {
-                            return false;
-                        }
-
-                        // Write changes parameters to the device's memory
-                        if (WriteParams())
-                            return true;
-                        else
-                            return false;
-                    }
-                    
-                    return false;
+                    if (!isConnected)
+                        return false;
+                    // Set the capacity before enabling recording in the same write request.
+                    var capacity = GetParam("user_dump_capacity") as Parameter<uint>;
+                    if (capacity == null)
+                        return false;
+                    capacity.SetValue(countOfProfiles);
+                    return SetParam(capacity) && SetDumpEnabled("TRUE");
                 }
 
                 /// <summary>
@@ -1006,46 +976,25 @@ namespace SDK
                 /// <returns>true if recording was stopped successfully, else - false</returns>
                 public bool StopDumpRecording(ref uint countOfProfiles)
                 {
-                    if (isConnected)
-                    {
-                        // Get parameter of user_dump_enabled
-                        Parameter<uint> user_dump_enabled = GetParam("user_dump_enabled");
-                        if (user_dump_enabled != null && user_dump_enabled.type == "uint32_t")
-                        {
-                            var response = user_dump_enabled.valuesEnum.Find(delegate (Parameter<uint>.ValuesEnum v) {
-                                return v.GetKey() == "FALSE";
-                            });
-                            user_dump_enabled.SetValue(response.GetValue());
-                            SetParam(user_dump_enabled);
-                        }
-                        else
-                        {
-                            return false;
-                        }
-
-                        // Write changes parameters to the device's memory
-                        if (!WriteParams())
-                            return false;
-
-                        // Get parameter of user_dump_size
-                        Parameter<uint> user_dump_size = GetParam("user_dump_size");
-                        if (user_dump_size != null && user_dump_size.type == "uint32_t")
-                        {
-                            countOfProfiles = user_dump_size.GetValue();
-
-                            SetParam(user_dump_enabled);
-                        }
-                        else
-                        {
-                            return false;
-                        }
-
-                    }
-
-                    return false;
+                    if (!isConnected || !SetDumpEnabled("FALSE") || !ReadParams())
+                        return false;
+                    // Read the actual profile count after recording has stopped.
+                    var size = GetParam("user_dump_size") as Parameter<uint>;
+                    if (size == null)
+                        return false;
+                    countOfProfiles = size.GetValue();
+                    return true;
                 }
 
-
+                private bool SetDumpEnabled(string key)
+                {
+                    var enabled = GetParam("user_dump_enabled") as Parameter<uint>;
+                    var item = enabled?.valuesEnum?.Find(v => v.GetKey() == key);
+                    if (item == null)
+                        return false;
+                    enabled.SetValue(item.GetValue());
+                    return SetParam(enabled) && WriteParams();
+                }
 
 
                 /// <summary>
@@ -1064,24 +1013,33 @@ namespace SDK
                         Parameter<uint> fact_dump_unitSize = GetParam("fact_dump_unitSize");
                         if (fact_dump_unitSize != null && fact_dump_unitSize.type == "uint32_t")
                         {
+                            if (count == 0)
+                                return result;
                             rf627_profile2D_t** dumps = (rf627_profile2D_t**)platform_calloc((UIntPtr)count, (UIntPtr)sizeof(void*));
+                            if (dumps == null)
+                                throw new OutOfMemoryException();
                             uint dump_size = 0;
-                            byte status = get_dumps_profiles_from_scanner(
-                                        (scanner_base_t*)scannerBase, index, count, timeout, PROTOCOL_TYPES.SERVICE,
-                                        dumps, &dump_size, fact_dump_unitSize.GetValue());
-                            if (status == 1 ? true : false)
+                            try
                             {
-                                for (uint i = 0; i < dump_size; i++)
+                                if (get_dumps_profiles_from_scanner(
+                                        (scanner_base_t*)scannerBase, index, count, timeout, PROTOCOL_TYPES.SERVICE,
+                                        dumps, &dump_size, fact_dump_unitSize.GetValue()) == 0)
+                                    return result;
+                                for (uint i = 0; i < dump_size; ++i)
                                 {
-                                    if (dumps[i]->rf627smart_profile2D != null)
-                                    {
-                                        result.Add(new Profile2D(dumps[i]));
-                                    }
-                                    else
-                                    {
-                                        throw new Exception("get_dumps_profiles dump_size exception");
-                                    }
+                                    if (dumps[i] == null || dumps[i]->rf627smart_profile2D == null)
+                                        throw new InvalidOperationException("Invalid dump profile");
+                                    var profile = dumps[i];
+                                    // Profile2D takes ownership on entry, including a failed construction.
+                                    dumps[i] = null;
+                                    result.Add(new Profile2D(profile));
                                 }
+                            }
+                            finally
+                            {
+                                for (uint i = 0; i < dump_size; ++i)
+                                    if (dumps[i] != null)
+                                        free_profile2D(dumps[i]);
                                 platform_free(dumps);
                             }
                             return result;
