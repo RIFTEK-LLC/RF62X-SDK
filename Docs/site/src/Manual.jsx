@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import Head from '@docusaurus/Head';
+import {PageMetadata} from '@docusaurus/theme-common';
 import {useHistory} from '@docusaurus/router';
 import {en, englishPage} from './english';
 import {withCopyButtons, copyCode} from './copyCode';
@@ -85,6 +86,13 @@ export default function Manual({doc:source,english=false,children,sidePanel,titl
  },[source,english]);
  const {lang,route,group,title,toc,body,home}=doc;
  const ru=lang==='ru', t=(a,b)=>ru?a:b;
+ const pageTitle=title+' · RF62X-SDK';
+ const shareTitle=home?t('РИФТЭК | RF62X-SDK','RIFTEK | RF62X-SDK'):pageTitle;
+ const description=t(
+  'Документация SDK для лазерных сканеров серии РФ62Х. Примеры интеграции на C, C++, C# и Python.',
+  'SDK documentation for RIFTEK RF62X laser scanners. Integration examples in C, C++, C# and Python.'
+ );
+ const imageAlt=t('РИФТЭК | RF62X-SDK — лазерный профиль паза с фасками','RIFTEK | RF62X-SDK — laser profile of a chamfered groove');
  const [dark,theme]=useState(false),[open,menu]=useState(false);
  const base=useBaseUrl('/');
  const local=path=>base+path.replace(/^\//,'');
@@ -134,7 +142,19 @@ export default function Manual({doc:source,english=false,children,sidePanel,titl
  }
  const themeLabel=dark?t('Включить светлую тему','Switch to light mode'):t('Включить тёмную тему','Switch to dark mode');
  return <div className={'site guide '+(dark?'night':'day')+(body.includes('class="method-entry"')?' api-reference':'')} onClick={navigate}>
- <Head><title>{title} · RF62X-SDK</title><html lang={lang}/></Head>
+ <Head><title>{pageTitle}</title><html lang={lang}/></Head>
+ <PageMetadata description={description} image={'/rf62x-preview-'+lang+'.png'}>
+  <meta property="og:title" content={shareTitle}/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content={t('РИФТЭК','RIFTEK')}/>
+  <meta property="og:locale" content={t('ru_RU','en_US')}/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta property="og:image:alt" content={imageAlt}/>
+  <meta name="twitter:title" content={shareTitle}/>
+  <meta name="twitter:description" content={description}/>
+  <meta name="twitter:image:alt" content={imageAlt}/>
+ </PageMetadata>
  <header><div className="bar">
  <button className="mobile" aria-label={t('Меню','Menu')} aria-expanded={open} onClick={()=>menu(!open)}>{open?<X/>:<Menu/>}</button>
  <a className="brand" href={local(first.route)}>
