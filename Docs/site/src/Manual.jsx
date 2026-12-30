@@ -80,7 +80,7 @@ export default function Manual({doc:source,english=false,children,sidePanel,titl
  const [hash,setHash]=useState('');
  const doc=React.useMemo(()=>{
   if(source.component)return source;
-  const original=edit(source,catalog.ru);
+  const original=edit(source,navigation.ru);
   return english ? englishPage(original) : original;
  },[source,english]);
  const {lang,route,group,title,toc,body,home}=doc;
@@ -162,8 +162,8 @@ export default function Manual({doc:source,english=false,children,sidePanel,titl
  </div><Profile ru={ru}/></div>}
  {children ? <article className="markdown appendix" lang={lang}>{children}</article> :
  <article className="markdown" lang={lang} dangerouslySetInnerHTML={{__html:content}}/>}
- <div className="pager">{index>0&&<a href={local(list[index-1].route)}><ArrowLeft/>{list[index-1].label}</a>}
- {index>=0&&index<list.length-1&&<a href={local(list[index+1].route)}>{list[index+1].label}<ArrowRight/></a>}</div>
+ <div className="pager">{index>0&&<a rel="prev" href={local(list[index-1].route)}><ArrowLeft/>{list[index-1].label}</a>}
+ {index>=0&&index<list.length-1&&<a rel="next" href={local(list[index+1].route)}>{list[index+1].label}<ArrowRight/></a>}</div>
  </main>
  <Splitter right ru={ru}/>
  <aside>{sidePanel ?? (toc.length>0&&<Contents key={route} toc={toc} ru={ru}/>)}</aside>

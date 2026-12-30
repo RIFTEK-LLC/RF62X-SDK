@@ -2,6 +2,11 @@ const fs = require('node:fs');
 const root = new URL('https://riftek-llc.github.io/RF62X-SDK/');
 const {ru} = require('./src/manual/catalog.json');
 const {en} = require('./src/english');
+const {commands,codes} = require('./src/manual/device-reference.json');
+const referenceCounts = new Map([
+  ['src/commands', commands.length],
+  ['src/return-codes', codes.length]
+]);
 const output = process.argv[2] || 'build';
 const files = new Set(fs.readdirSync(output, {recursive:true}).map(s=>s.replaceAll('\\','/')));
 const pages = new Map();
@@ -33,6 +38,18 @@ for (const original of ru) {
     const body = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1];
     if (!body) throw new Error('Missing article: '+page.route);
     const count = (re) => (body.match(re)||[]).length;
+    if (!/<link\b[^>]*\brel="icon"/.test(html)) errors.add(page.route+' missing favicon');
+    if (referenceCounts.has(page.key) && count(/class="ref-entry"/g)!==referenceCounts.get(page.key))
+      errors.add(page.route+' incomplete device reference');
+    if (page.key==='src/commands' && count(/class="ref-uri"/g)!==commands.filter(c=>c.uri).length)
+      errors.add(page.route+' incomplete list of Web API paths');
+    if (page.key==='index') {
+      for (const item of (page.lang==='ru'?ru:en)) {
+        if (item.key===page.key) continue;
+        if (body.includes('href="'+root.pathname+item.route.slice(1)+'"')===Boolean(item.hidden))
+          errors.add(page.route+' unexpected contents entry or missing link: '+item.route);
+      }
+    }
     if (count(/<pre\b/g) !== count(/class="copy-code"/g)) errors.add(page.route+' missing copy button');
     const alternate = page===original ? translated : original;
     if (!html.includes('href="'+root.pathname+alternate.route.slice(1)+'" class="lang"'))

@@ -15,7 +15,8 @@ html[data-rf-theme="dark"]{background:#17191b}
  .site main{animation:article-in .16s ease-out}
  @keyframes article-in{from{opacity:.62}to{opacity:1}}
 }
-.site.guide .bar{--bar-height:56px;height:var(--bar-height);padding:0 16px 0 0;max-width:none;flex-wrap:nowrap}
+.site.guide{--bar-height:56px}
+.site.guide .bar{height:var(--bar-height);padding:0 16px 0 0;max-width:none;flex-wrap:nowrap}
 .site.guide .brand{order:-1;height:100%;gap:12px;white-space:nowrap}
 .site.guide .brand img{display:block;width:var(--bar-height);height:var(--bar-height);flex:none;object-fit:contain}
 .site.guide .mobile{order:1}
@@ -35,7 +36,7 @@ html[data-rf-theme="dark"]{background:#17191b}
 .split{display:none}
 @media(min-width:901px){
  .site .layout,.site .bar{max-width:none;padding-inline:16px}
- .site .layout main{padding:24px 16px 64px}
+ .site .layout main{padding:24px 16px 0}
  .site .layout nav,.site .layout aside{padding:20px 6px 24px 2px;border:0}
  .site .layout nav{margin-right:-6px;padding-right:12px}
  .site .layout aside{margin-left:-6px;padding-left:10px;direction:rtl}
@@ -46,7 +47,7 @@ html[data-rf-theme="dark"]{background:#17191b}
  .site .layout nav details{margin:0}
  .site .layout nav summary{padding:5px 0;line-height:1.45}
  .site .layout nav a{min-height:29px;padding:4px 0 4px 14px}
- .split{position:sticky;top:0;display:grid;justify-items:center;height:100vh;cursor:col-resize;touch-action:none;user-select:none}
+ .split{position:sticky;top:0;display:grid;justify-items:center;cursor:col-resize;touch-action:none;user-select:none}
  .split:before{content:'';width:1px;background:var(--rule)}
  .split:is(:hover,:active,:focus-visible):before{width:2px;background:var(--accent)}
  .layout:has(.split:active){user-select:none;cursor:col-resize}
@@ -59,7 +60,10 @@ html[data-rf-theme="dark"]{background:#17191b}
     scrollbar-gutter:stable;
     scrollbar-color:#ed341e #55554d;
   }
-  @media(min-width:901px){.site nav{height:100vh}}
+@media(min-width:901px){
+ /* Only the article should determine the page height. */
+ .site .layout :is(nav,aside,.split){contain:size;align-self:stretch;max-height:100dvh}
+}
   @supports selector(::-webkit-scrollbar){
     :is(:root,.site nav,.site aside){scrollbar-width:auto;scrollbar-color:auto}
     :is(:root,.site nav,.site aside)::-webkit-scrollbar{width:6px}
@@ -161,7 +165,13 @@ html[data-rf-theme="dark"]{background:#17191b}
 .site article .method-entry>.highlight:first-of-type pre{border-left:3px solid var(--accent);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .site article .method-entry>p{margin:0 0 .8rem}
 .site article .method-entry>p:has(>strong:only-child):not(:has(+p)){margin-bottom:.5rem}
-.site .pager{border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:16px;margin-top:36px;padding-top:16px;color:var(--accent)}
+.site .layout main{display:flex;flex-direction:column;min-height:calc(100dvh - var(--bar-height) - 1px);padding-bottom:0}
+.site .pager{border-top:1px solid var(--rule);display:flex;gap:14px;margin-top:auto;font-size:14px;line-height:1.35;color:var(--accent)}
+.site .pager:empty{display:none}
+.site article>section:last-child>p:last-child{margin-bottom:12px}
+.site .pager a[rel]{min-width:0;overflow-wrap:anywhere;gap:6px;padding-block:5px}
+.site .pager a[rel=next]{margin-left:auto;text-align:right}
+.site .pager svg{flex:none;width:16px;height:16px}
 @media(max-width:1200px){.site .layout{grid-template-columns:var(--rf-nav-width,var(--nav-default)) 12px minmax(0,1fr)}.split.right{display:none}}
 @media(max-width:900px){.site nav.opened{max-height:none}.site .layout{display:block}}
-@media(max-width:680px){.site.guide .bar{gap:2px;--bar-height:48px;padding-right:4px}.site.guide .brand{font-size:15px;gap:8px}.site .git{display:none!important}.bar .lang{margin-left:auto}.site .bar button{padding:0;min-width:38px}.site .pager{font-size:14px}}
+@media(max-width:680px){.site.guide{--bar-height:48px}.site.guide .bar{gap:2px;padding-right:4px}.site.guide .brand{font-size:15px;gap:8px}.site .git{display:none!important}.bar .lang{margin-left:auto}.site .bar button{padding:0;min-width:38px}}

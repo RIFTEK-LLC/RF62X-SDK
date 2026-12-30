@@ -12,7 +12,7 @@ function englishManual({siteConfig}) {
     const translated = en.find(item => item.key === page.key);
     if (page.component) {
      for (const entry of [page, translated]) {
-      const source = await createData(entry.lang + '-' + entry.component + '.json',
+      const source = await createData(entry.lang + '-' + entry.key.replaceAll('/', '-') + '.json',
        JSON.stringify({...entry, body:'', toc:[]}));
       addRoute({
        path: siteConfig.baseUrl + entry.route.slice(1),
@@ -46,6 +46,7 @@ module.exports={
  } catch {}
  `}]})}}],
  title:'RF62X-SDK',url:'https://riftek-llc.github.io',baseUrl:'/RF62X-SDK/',
+ favicon:'riftek-mark.png',
  trailingSlash:true,i18n:{defaultLocale:'ru',locales:['ru']},
  presets:[['classic',{docs:false,blog:false,theme:{customCss:require.resolve('./src/style.css')}}]],
  themeConfig:{prism:{theme:themes.vsDark,additionalLanguages:['cpp']}}

@@ -352,6 +352,24 @@
       "component": "Parameters"
     },
     {
+      "key": "src/commands",
+      "route": "/ru/commands/",
+      "label": "Команда устройства",
+      "title": "Команда устройства",
+      "lang": "ru",
+      "group": "Приложение",
+      "component": "DeviceReference"
+    },
+    {
+      "key": "src/return-codes",
+      "route": "/ru/return-codes/",
+      "label": "Коды возврата",
+      "title": "Коды возврата",
+      "lang": "ru",
+      "group": "Приложение",
+      "component": "DeviceReference"
+    },
+    {
       "key": "src/profile-format",
       "route": "/ru/profile-format/",
       "label": "Формат профиля",
