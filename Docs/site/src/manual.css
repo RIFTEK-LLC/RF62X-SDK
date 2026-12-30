@@ -86,10 +86,41 @@ html[data-rf-theme="dark"]{background:#17191b}
 .site.guide .art.trial{display:grid;align-items:center;grid-template-columns:1.12fr 1fr;gap:20px}
 .site.guide .art.trial>div{width:100%;min-width:0}
 .site.guide .art.plain{display:block;max-width:70ch}
-.site button.scan{position:relative;display:block;background:#414141;border:0;padding:0;width:100%;min-width:0;color:#eee}
-.scan canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;cursor:crosshair}
-.scan span{position:absolute;right:12px;top:5px;font:12px/14px Arial;pointer-events:none}
-@media(max-width:760px){.site button.scan{max-width:390px;margin:auto}}
+.site.guide .intro.plot{margin:6px 0 0;padding:0 0 24px;container-type:inline-size;isolation:isolate}
+.profile-banner{
+ /* Scale with the viewport like 6L, but account for resizable sidebars. */
+ --title-size:clamp(4.73cqw,min(5.42925vw,3.5rem),7.65cqw);
+ --title-end:calc(5.29 * var(--title-size));
+ --plot-height:clamp(182px,22cqw,324px);
+ display:grid;align-items:center;grid-template-columns:minmax(0,1fr);
+}
+.site .profile-banner h1{
+ grid-area:1/1;justify-self:start;z-index:1;pointer-events:none;
+ font-size:var(--title-size);line-height:1.02;letter-spacing:-.025em;
+ margin:0;white-space:nowrap;text-shadow:0 0 .12em var(--paper,#fff);
+}
+.site .intro.plot p{margin:14px 0 0;max-width:none;text-wrap:pretty}
+.profile-banner .scan{
+ --trace:var(--laser);--halo:#ed341e99;--core:#d92e1b;--mesh:#526070;
+ position:relative;grid-area:1/1;width:100%;min-width:0;height:var(--plot-height);
+}
+.profile-grid{
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;
+ mask-image:linear-gradient(to bottom,transparent,#000 23%,#000 calc(var(--plot-height) - 44px),#0005 calc(var(--plot-height) + 14px),#0004),
+  linear-gradient(to right,#0002,#0004 var(--title-end),#000 calc(var(--title-end) + 11%) 90%,#0003);
+ mask-composite:intersect;
+}
+.site.night .scan{--trace:#ffbc88;--halo:#ffa863;--core:#ffe3bb;--mesh:#d6bc96}
+.scan canvas{
+ display:block;width:100%;height:100%;
+ mask-image:radial-gradient(ellipse 83% 66% at 54% 54%,#000 43%,transparent 88%),
+  linear-gradient(to right,transparent,#0003 9%,#0004 var(--title-end),#000 calc(var(--title-end) + 11%) 90%,transparent);
+ mask-composite:intersect;
+}
+@container (max-width:560px){
+ .profile-banner{--title-size:clamp(1.5rem,8.82cqw,2.675rem)}
+ .profile-banner{--plot-height:clamp(144px,32cqw,176px)}
+}
 .trial .sample{color:var(--muted);text-align:center}
 .trial .sample img,.trial .sample .spec{width:100%;max-height:222px;object-fit:contain;display:block}
 .site.guide .trial .sample svg.spec{width:100%;height:auto;aspect-ratio:450/250}

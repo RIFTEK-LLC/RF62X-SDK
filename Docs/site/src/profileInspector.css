@@ -1,0 +1,37 @@
+/* Card and optical overlay from 6L SYSTEMS / styles/semantic-particles.css */
+.spectrum-inspector{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:#e9d8bb;mask-size:100% 100%;mask-repeat:no-repeat;}
+.spectrum-inspector[hidden]{display:none;}
+.spectrum-inspector:not([data-signal]) :is(.spectrum-signal-overlay,.spectrum-inspector-card){display:none;}
+.spectrum-inspector-overlay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+.spectrum-frequency-cursor{fill:none;stroke:#ddbd8dbf;stroke-width:1.4;}
+.spectrum-inspector-leader{fill:none;stroke:#e4c498;stroke-width:1.5;}
+.spectrum-inspector-outline{fill:none;stroke:#17191a;stroke-width:4;stroke-linecap:square;}
+.spectrum-inspector-crosshair{fill:none;stroke:#fff1d4;stroke-width:2;stroke-linecap:square;}
+.spectrum-inspector-card{position:absolute;left:0;top:0;transform-origin:0 0;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(125deg,#0d1112e6,#070a0bec);border:1px solid #c9a87861;box-shadow:inset 0 0 18px #d8b78509,0 0 2px #d8b78524,0 0 12px #d8b7850b;font:12px/1.45 var(--font-mono,monospace);letter-spacing:0;text-transform:none;text-shadow:none;}
+.spectrum-inspector-card::before,.spectrum-inspector-card::after{content:'';position:absolute;inset:0;pointer-events:none;}
+.spectrum-inspector-card::before{background:radial-gradient(ellipse at 72% 0%,#c7dde514,transparent 74%);}
+.spectrum-inspector-card::after{z-index:2;background:repeating-linear-gradient(0deg,#00000017 0 .65px,transparent .65px 2px),repeating-linear-gradient(90deg,#d0dcec07 0 .5px,transparent .5px 2px);}
+.spectrum-inspector-card dl{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap;}
+.spectrum-inspector-card dt{font-size:12px;line-height:18px;color:#b59c7b;}
+.spectrum-inspector-card dd+dt{margin-left:10px;}
+.spectrum-inspector-card dd{margin:0;font-size:12px;line-height:18px;white-space:nowrap;color:#dfd3bd;}
+.spectrum-card-corner{position:absolute;width:9px;height:9px;border-color:#d8b98ec9;border-style:solid;filter:drop-shadow(0 0 2px #e6bb8170);}
+.spectrum-card-corner.tl{top:-2px;left:-2px;border-width:2px 0 0 2px;}
+.spectrum-card-corner.tr{top:-2px;right:-2px;border-width:2px 2px 0 0;}
+.spectrum-card-corner.bl{bottom:-2px;left:-2px;border-width:0 0 2px 2px;}
+.spectrum-card-corner.br{bottom:-2px;right:-2px;border-width:0 2px 2px 0;}
+
+.site:not(.night) .spectrum-inspector-card{
+ background:linear-gradient(125deg,#fff,#f6f8fafc);
+ border-color:#acb4bc;
+ box-shadow:0 2px 7px #2433451a;
+}
+.site:not(.night) .spectrum-inspector-card::before,
+.site:not(.night) .spectrum-inspector-card::after{content:none}
+.site:not(.night) .spectrum-inspector-card dt{color:var(--accent);font-weight:700}
+.site:not(.night) .spectrum-inspector-card dd{color:var(--ink);font-weight:600}
+.site:not(.night) .spectrum-card-corner{border-color:var(--accent);filter:none}
+.site:not(.night) .spectrum-frequency-cursor{stroke:#485666d9}
+.site:not(.night) .spectrum-inspector-leader{stroke:var(--accent)}
+.site:not(.night) .spectrum-inspector-outline{stroke:#fff}
+.site:not(.night) .spectrum-inspector-crosshair{stroke:var(--ink)}

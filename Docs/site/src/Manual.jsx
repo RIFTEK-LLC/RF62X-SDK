@@ -158,8 +158,10 @@ export default function Manual({doc:source,english=false,children,sidePanel,titl
   {t('Документация','Documentation')} <ChevronRight/>{group}
   {titleInPath&&<h1 aria-current="page"><ChevronRight/>{title}</h1>}
  </div>
- {home&&<div className="intro art trial plot"><div><h1>RF62X-SDK</h1><p>{doc.lead}</p>
- </div><Profile ru={ru}/></div>}
+ {home&&<div className="intro plot">
+  <div className="profile-banner"><h1>RF62X-SDK</h1><Profile ru={ru} dark={dark}/></div>
+  <p>{doc.lead}</p>
+ </div>}
  {children ? <article className="markdown appendix" lang={lang}>{children}</article> :
  <article className="markdown" lang={lang} dangerouslySetInnerHTML={{__html:content}}/>}
  <div className="pager">{index>0&&<a rel="prev" href={local(list[index-1].route)}><ArrowLeft/>{list[index-1].label}</a>}
