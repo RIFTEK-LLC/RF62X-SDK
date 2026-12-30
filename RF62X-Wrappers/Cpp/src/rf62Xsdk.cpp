@@ -1938,6 +1938,12 @@ ParamValue& ParamValue::apply(const ParamValue& rhs, Op op)
     std::visit([&](auto& a, const auto& b) {
         using A = std::decay_t<decltype(a)>;
         using B = std::decay_t<decltype(b)>;
+        if constexpr (std::is_same_v<A, std::string> && std::is_same_v<B, std::string>) {
+            if (op == Op::add) {
+                a += b;
+                return;
+            }
+        }
         if constexpr (std::is_arithmetic_v<A> && std::is_arithmetic_v<B>) {
             switch (op) {
             case Op::add:      a = adjusted(a, b, false); return;
@@ -1964,6 +1970,28 @@ ParamValue& ParamValue::apply(const ParamValue& rhs, Op op)
         throw std::invalid_argument("Arithmetic requires numeric parameters");
     }, data, rhs.data);
     return *this;
+}
+
+std::size_t ParamValue::size() const
+{
+    return std::visit([](const auto& v) -> std::size_t {
+        using T = std::decay_t<decltype(v)>;
+        if constexpr (!std::is_arithmetic_v<T>) return v.size();
+        throw std::invalid_argument("Size requires a string or an array");
+    }, data);
+}
+
+const ParamValue ParamValue::operator[](std::size_t index) const
+{
+    return std::visit([index](const auto& v) -> ParamValue {
+        using T = std::decay_t<decltype(v)>;
+        if constexpr (std::is_same_v<T, std::string>)
+            return std::string(1, v.at(index));
+        else if constexpr (!std::is_arithmetic_v<T>)
+            return v.at(index);
+        else
+            throw std::invalid_argument("Indexing requires a string or an array");
+    }, data);
 }
 
 int ParamValue::compare(const ParamValue& rhs) const

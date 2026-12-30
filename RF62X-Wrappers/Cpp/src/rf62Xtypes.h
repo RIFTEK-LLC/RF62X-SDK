@@ -702,6 +702,21 @@ public:
     {
         return std::get<T>(std::move(data));
     }
+    /**
+     * @brief Get the number of array elements or bytes in a string.
+     *
+     * @return Number of elements or bytes.
+     * @throws std::invalid_argument for numeric values.
+     */
+    std::size_t size() const;
+    /**
+     * @brief Read one array element or one byte of a string.
+     *
+     * @return A copy of the element.
+     * @throws std::out_of_range if the index is outside the value.
+     */
+    const ParamValue operator[](std::size_t index) const;
+
     ParamValue& operator+=(const ParamValue& rhs)
     {
         return apply(rhs, Op::add);
