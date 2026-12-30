@@ -4909,8 +4909,7 @@ bool rf627smart::read_calibration_table(PROTOCOLS protocol)
             bool result;
             result = read_calibration_table_from_scanner(
                         (scanner_base_t*)scanner_base, 3000, kSERVICE);
-            return true;
-            break;
+            return result;
         }
         default:
             break;
