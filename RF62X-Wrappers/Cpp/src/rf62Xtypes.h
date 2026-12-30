@@ -668,7 +668,8 @@ class API_EXPORT ParamValue
         std::vector<uint32_t>, std::vector<uint64_t>, std::vector<int32_t>,
         std::vector<int64_t>, std::vector<float>, std::vector<double>>;
     Storage data;
-    enum class Op { add, subtract, multiply, divide, remainder };
+    enum class Op { add, subtract, multiply, divide, remainder,
+                    bitAnd, bitOr, bitXor, shiftLeft, shiftRight };
     ParamValue& apply(const ParamValue& rhs, Op op);
     bool equals(const ParamValue& rhs) const;
     int compare(const ParamValue& rhs) const;
@@ -721,6 +722,32 @@ public:
     {
         return apply(rhs, Op::remainder);
     }
+    ParamValue& operator&=(const ParamValue& rhs)
+    {
+        return apply(rhs, Op::bitAnd);
+    }
+    ParamValue& operator|=(const ParamValue& rhs)
+    {
+        return apply(rhs, Op::bitOr);
+    }
+    ParamValue& operator^=(const ParamValue& rhs)
+    {
+        return apply(rhs, Op::bitXor);
+    }
+    ParamValue& operator<<=(const ParamValue& rhs)
+    {
+        return apply(rhs, Op::shiftLeft);
+    }
+    ParamValue& operator>>=(const ParamValue& rhs)
+    {
+        return apply(rhs, Op::shiftRight);
+    }
+    ParamValue operator~() const
+    {
+        auto v = *this;
+        v ^= -1;
+        return v;
+    }
     ParamValue& operator++()
     {
         return *this += 1;
@@ -766,6 +793,32 @@ public:
     friend ParamValue operator%(ParamValue lhs, const ParamValue& rhs)
     {
         lhs %= rhs;
+        return lhs;
+    }
+
+    friend ParamValue operator&(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs &= rhs;
+        return lhs;
+    }
+    friend ParamValue operator|(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs |= rhs;
+        return lhs;
+    }
+    friend ParamValue operator^(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs ^= rhs;
+        return lhs;
+    }
+    friend ParamValue operator<<(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs <<= rhs;
+        return lhs;
+    }
+    friend ParamValue operator>>(ParamValue lhs, const ParamValue& rhs)
+    {
+        lhs >>= rhs;
         return lhs;
     }
 

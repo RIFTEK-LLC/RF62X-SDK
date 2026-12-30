@@ -1869,6 +1869,30 @@ T quotient(T a, U b, bool remainder)
     }
 }
 
+template<class T>
+T from_bits(std::make_unsigned_t<T> bits)
+{
+    if constexpr (std::is_signed_v<T>) {
+        if (bits > static_cast<std::make_unsigned_t<T>>((std::numeric_limits<T>::max)()))
+            return static_cast<T>(-1 - static_cast<int64_t>((std::numeric_limits<decltype(bits)>::max)() - bits));
+    }
+    return static_cast<T>(bits);
+}
+
+template<class T, class U>
+T shifted(T a, U b, bool left)
+{
+    constexpr auto width = std::numeric_limits<std::make_unsigned_t<T>>::digits;
+    if (static_cast<uint64_t>(b) >= static_cast<uint64_t>(width))
+        throw std::invalid_argument("Shift count outside parameter width");
+    const auto n = static_cast<unsigned>(b);
+    if (!n) return a;
+    if (left) return product(a, uint64_t{1} << n);
+    // Define sign extension explicitly for C++17.
+    if (a < 0) return static_cast<T>(-1 - static_cast<int64_t>((magnitude(a) - 1) >> n));
+    return static_cast<T>(a >> n);
+}
+
 template<class T, class U>
 T adjusted(T lhs, U rhs, bool subtract)
 {
@@ -1920,8 +1944,22 @@ ParamValue& ParamValue::apply(const ParamValue& rhs, Op op)
             case Op::subtract: a = adjusted(a, b, true); return;
             case Op::multiply: a = product(a, b); return;
             case Op::divide:   a = quotient(a, b, false); return;
-            case Op::remainder:a = quotient(a, b, true); return;
+            case Op::remainder: a = quotient(a, b, true); return;
+            default: break;
             }
+            if constexpr (std::is_integral_v<A> && std::is_integral_v<B>) {
+                using Bits = std::make_unsigned_t<A>;
+                const auto x = static_cast<Bits>(a), y = static_cast<Bits>(b);
+                switch (op) {
+                case Op::bitAnd: a = from_bits<A>(x & y); return;
+                case Op::bitOr:  a = from_bits<A>(x | y); return;
+                case Op::bitXor: a = from_bits<A>(x ^ y); return;
+                case Op::shiftLeft:  a = shifted(a, b, true); return;
+                case Op::shiftRight: a = shifted(a, b, false); return;
+                default: break;
+                }
+            }
+            throw std::invalid_argument("Bit operations require integer operands");
         }
         throw std::invalid_argument("Arithmetic requires numeric parameters");
     }, data, rhs.data);
