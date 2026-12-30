@@ -1401,7 +1401,7 @@ param::param(void* init_param) :
             result->size = p->base.size;
             if (p->base.units != nullptr)
                 result->units = p->base.units;
-            ((value_uint64_t*)result)->step = p->val_uint64->step;
+            ((value_uint64*)result)->step = p->val_uint64->step;
 
             ((value_uint64*)result)->defaultValue = p->val_uint64->defValue;
             ((value_uint64*)result)->value = p->val_uint64->value;
