@@ -2065,19 +2065,64 @@ static decltype(auto) visit_param_value(void* storage, F visit)
     throw std::bad_variant_access();
 }
 
-param::value_type param::getValue() const
+namespace {
+enum class Field { current, initial, minimum, maximum, step };
+
+template<Field field>
+ParamValue read_field(void* storage)
 {
-    return visit_param_value(param_base, [](const auto& p) -> value_type {
-        if constexpr (std::is_same_v<decltype(p.value), uint32_t>) {
-            if ((p.type == "uint8_t" && p.value > UINT8_MAX) ||
-                (p.type == "uint16_t" && p.value > UINT16_MAX))
-                throw std::overflow_error("Parameter exceeds its declared width");
-            if (p.type == "uint8_t") return static_cast<uint8_t>(p.value);
-            if (p.type == "uint16_t") return static_cast<uint16_t>(p.value);
+    return visit_param_value(storage, [](const auto& p) -> ParamValue {
+        using P = std::decay_t<decltype(p)>;
+        if constexpr (field == Field::step && (std::is_same_v<P, array_flt> || std::is_same_v<P, array_dbl>)) {
+            throw std::invalid_argument("This array has no step");
+        } else if constexpr (std::is_same_v<P, value_str> && field != Field::current && field != Field::initial) {
+            throw std::invalid_argument("Strings have no numeric bounds or step");
+        } else {
+            const auto& v = [&]() -> const auto& {
+                if constexpr (field == Field::current) return p.value;
+                else if constexpr (field == Field::initial) return p.defaultValue;
+                else if constexpr (field == Field::minimum) return p.min;
+                else if constexpr (field == Field::maximum) return p.max;
+                else return p.step;
+            }();
+            if constexpr (std::is_same_v<P, value_uint32>) {
+                if ((p.type == "uint8_t" && v > UINT8_MAX) ||
+                    (p.type == "uint16_t" && v > UINT16_MAX))
+                    throw std::overflow_error("Parameter exceeds its declared width");
+                if (p.type == "uint8_t") return static_cast<uint8_t>(v);
+                if (p.type == "uint16_t") return static_cast<uint16_t>(v);
+            }
+            return v;
         }
-        return p.value;
     });
 }
+}
+
+param::value_type param::getValue() const
+{
+    return read_field<Field::current>(param_base);
+}
+
+param::value_type param::getDefValue() const
+{
+    return read_field<Field::initial>(param_base);
+}
+
+param::value_type param::getMin() const
+{
+    return read_field<Field::minimum>(param_base);
+}
+
+param::value_type param::getMax() const
+{
+    return read_field<Field::maximum>(param_base);
+}
+
+param::value_type param::getStep() const
+{
+    return read_field<Field::step>(param_base);
+}
+
 
 bool param::setValue(value_type value) const
 {

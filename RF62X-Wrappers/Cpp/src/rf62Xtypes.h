@@ -900,6 +900,37 @@ public:
     value_type getValue() const;
 
     /**
+     * @brief Get the default parameter value.
+     *
+     * @return Default value reported by the scanner.
+     */
+    value_type getDefValue() const;
+
+    /**
+     * @brief Get the lower limit for a number or an array element.
+     *
+     * @return Minimum value.
+     * @throws std::invalid_argument for strings.
+     */
+    value_type getMin() const;
+
+    /**
+     * @brief Get the upper limit for a number or an array element.
+     *
+     * @return Maximum value.
+     * @throws std::invalid_argument for strings.
+     */
+    value_type getMax() const;
+
+    /**
+     * @brief Get the increment for a number or an array element.
+     *
+     * @return Parameter step.
+     * @throws std::invalid_argument for strings and floating-point arrays.
+     */
+    value_type getStep() const;
+
+    /**
      * @brief Update the local parameter after checking its type and limits.
      *
      * @return True on success. Use set_param and write_params to update the scanner.
