@@ -4339,72 +4339,23 @@ bool rf627smart::set_param_by_key(std::string name, std::string key)
 
 bool rf627smart::start_dump_recording(uint32_t count_of_profiles)
 {
-    if (_is_connected)
-    {
-        // Get parameter of user_dump_capacity
-        std::shared_ptr<param> user_dump_capacity = get_param("user_dump_capacity");
-        if (user_dump_capacity !=nullptr && user_dump_capacity->getType()=="uint32_t")
-        {
-            user_dump_capacity->setValue<uint32_t>(count_of_profiles);
-            set_param(user_dump_capacity);
-        }else
-        {
-            return false;
-        }
-
-        // Get parameter of user_dump_enabled
-        std::shared_ptr<param> user_dump_enabled = get_param("user_dump_enabled");
-        if (user_dump_enabled !=nullptr && user_dump_enabled->getType()=="uint32_t")
-        {
-            user_dump_enabled->setValue<uint32_t>(
-                        user_dump_enabled->getEnum<uint32_t>().getValue("TRUE"));
-            //        std::string s = user_dump_enabled->getEnum<uint32_t>().getLabel("TRUE");
-            set_param(user_dump_enabled);
-        }else
-        {
-            return false;
-        }
-
-        // Write changes parameters to the device's memory
-        if(write_params())
-            return true;
-        else
-            return false;
-    }
-    return false;
+    if (!_is_connected)
+        return false;
+    auto capacity = get_param("user_dump_capacity");
+    return capacity && capacity->getType() == "uint32_t" &&
+            capacity->setValue<uint32_t>(count_of_profiles) && set_param(capacity) &&
+            set_param_by_key("user_dump_enabled", "TRUE") && write_params();
 }
 
 bool rf627smart::stop_dump_recording(uint32_t &count_of_profiles)
 {
-    if (_is_connected)
-    {
-        // Get parameter of user_dump_enabled
-        std::shared_ptr<param> user_dump_enabled = get_param("user_dump_enabled");
-        if (user_dump_enabled !=nullptr && user_dump_enabled->getType()=="uint32_t")
-        {
-            user_dump_enabled->setValue<uint32_t>(
-                        user_dump_enabled->getEnum<uint32_t>().getValue("FALSE"));
-            set_param(user_dump_enabled);
-        }else
-        {
-            return false;
-        }
-
-        // Write changes parameters to the device's memory
-        if(!write_params())
-            return false;
-
-        // Get parameter of user_dump_size
-        std::shared_ptr<param> user_dump_size = get_param("user_dump_size");
-        if (user_dump_size !=nullptr && user_dump_enabled->getType()=="uint32_t")
-        {
-            count_of_profiles = user_dump_enabled->getValue<uint32_t>();
-        }else
-        {
-            return false;
-        }
-    }
-
+    if (!_is_connected || !set_param_by_key("user_dump_enabled", "FALSE") ||
+            !write_params() || !read_params())
+        return false;
+    auto size = get_param("user_dump_size");
+    if (!size || size->getType() != "uint32_t")
+        return false;
+    count_of_profiles = size->getValue<uint32_t>();
     return true;
 }
 
@@ -4418,25 +4369,29 @@ std::vector<std::shared_ptr<profile2D>> rf627smart::get_dumps_profiles(
         std::shared_ptr<param> fact_dump_unitSize = get_param("fact_dump_unitSize");
         if (fact_dump_unitSize !=nullptr && fact_dump_unitSize->getType()=="uint32_t")
         {
-            rf627_profile2D_t** dumps =
-                    (rf627_profile2D_t**)calloc(count, sizeof (rf627_profile2D_t*));
+            if (!count)
+                return result;
+            std::vector<rf627_profile2D_t*> dumps(count, nullptr);
             uint32_t dump_size = 0;
-            uint8_t status = get_dumps_profiles_from_scanner(
+            auto release = [&dumps, &dump_size](void*) {
+                for (uint32_t i = 0; i < dump_size; ++i)
+                    if (dumps[i])
+                        free_profile2D(dumps[i]);
+            };
+            std::unique_ptr<void, decltype(release)> pending(dumps.data(), release);
+            if (get_dumps_profiles_from_scanner(
                         (scanner_base_t*)scanner_base, index, count, timeout, kSERVICE,
-                        dumps, &dump_size, fact_dump_unitSize->getValue<uint32_t>());
-            if (status)
+                        dumps.data(), &dump_size, fact_dump_unitSize->getValue<uint32_t>()))
             {
-                for(uint32_t i = 0; i < dump_size; i++)
+                result.reserve(dump_size);
+                for (uint32_t i = 0; i < dump_size; ++i)
                 {
-                    if (dumps[i]->rf627smart_profile2D != nullptr)
-                    {
-                        result.emplace_back(new profile2D(dumps[i]));
-                    }else
-                    {
-                        throw ("get_dumps_profiles dump_size exception");
-                    }
+                    if (!dumps[i] || !dumps[i]->rf627smart_profile2D)
+                        throw std::runtime_error("Invalid dump profile");
+                    std::unique_ptr<profile2D> profile(new profile2D(dumps[i]));
+                    dumps[i] = nullptr;
+                    result.emplace_back(std::move(profile));
                 }
-                free(dumps);
             }
             return result;
         }else
