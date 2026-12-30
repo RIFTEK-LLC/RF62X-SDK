@@ -1994,6 +1994,36 @@ const ParamValue ParamValue::operator[](std::size_t index) const
     }, data);
 }
 
+ParamValue::operator bool() const
+{
+    return std::visit([](const auto& value) {
+        if constexpr (std::is_arithmetic_v<std::decay_t<decltype(value)>>)
+            return value != 0;
+        else
+            return !value.empty();
+    }, data);
+}
+
+std::ostream& ParamValue::print(std::ostream& out) const
+{
+    std::visit([&out](const auto& value) {
+        using T = std::decay_t<decltype(value)>;
+        if constexpr (std::is_same_v<T, uint8_t>)
+            out << static_cast<unsigned>(value);
+        else if constexpr (std::is_arithmetic_v<T> || std::is_same_v<T, std::string>)
+            out << value;
+        else {
+            out << '[';
+            for (std::size_t i = 0; i < value.size(); ++i) {
+                if (i) out << ", ";
+                out << value[i];
+            }
+            out << ']';
+        }
+    }, data);
+    return out;
+}
+
 int ParamValue::compare(const ParamValue& rhs) const
 {
     return std::visit([](const auto& a, const auto& b) -> int {

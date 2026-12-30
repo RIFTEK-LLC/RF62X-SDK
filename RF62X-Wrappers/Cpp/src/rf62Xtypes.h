@@ -672,6 +672,7 @@ class API_EXPORT ParamValue
                     bitAnd, bitOr, bitXor, shiftLeft, shiftRight };
     ParamValue& apply(const ParamValue& rhs, Op op);
     bool equals(const ParamValue& rhs) const;
+    std::ostream& print(std::ostream& out) const;
     int compare(const ParamValue& rhs) const;
     void assign(const ParamValue& rhs);
 
@@ -702,6 +703,17 @@ public:
     {
         return std::get<T>(std::move(data));
     }
+    /**
+     * @brief Check the value in a boolean expression.
+     *
+     * @return True for a nonzero number or a nonempty string or array.
+     */
+    explicit operator bool() const;
+    friend std::ostream& operator<<(std::ostream& out, const ParamValue& v)
+    {
+        return v.print(out);
+    }
+
     /**
      * @brief Get the number of array elements or bytes in a string.
      *
