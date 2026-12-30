@@ -1077,49 +1077,38 @@ namespace SDK
 
                 public bool SendCustomCommand(string name, ref List<byte> outData, string dataType = "blob\0", List<byte> inData = null)
                 {
-                    if (isConnected)
+                    if (outData == null)
+                        outData = new List<byte>();
+                    byte[] input = inData?.ToArray();
+                    outData.Clear();
+                    if (!isConnected || string.IsNullOrEmpty(name) || dataType == null)
+                        return false;
+
+                    byte* output = null;
+                    uint size = 0;
+                    try
                     {
-                        byte result = 0;
-
-                        byte* out_data = null;
-                        uint out_data_size = 0;
-
-                        byte[] bytesName = Encoding.ASCII.GetBytes(name);
-                        IntPtr unmanagedPointerName = Marshal.AllocHGlobal(bytesName.Length);
-                        Marshal.Copy(bytesName, 0, unmanagedPointerName, bytesName.Length);
-
-                        byte[] bytesType = Encoding.ASCII.GetBytes(dataType);
-                        IntPtr unmanagedPointerType = Marshal.AllocHGlobal(bytesType.Length);
-                        Marshal.Copy(bytesType, 0, unmanagedPointerType, bytesType.Length);
-
-                        if (inData == null)
+                        fixed (byte* command = Encoding.ASCII.GetBytes(name + "\0"))
+                        fixed (byte* type = Encoding.ASCII.GetBytes(dataType + "\0"))
+                        fixed (byte* payload = input)
                         {
-                            result = send_custom_command_to_scanner(
-                                        (scanner_base_t*)scannerBase, (byte*)unmanagedPointerName, (byte*)unmanagedPointerType,
-                                        null, 0, &out_data, &out_data_size);
+                            if (send_custom_command_to_scanner((scanner_base_t*)scannerBase, command, type,
+                                    payload, (uint)(input?.Length ?? 0), &output, &size) == 0)
+                                return false;
                         }
-                        else
-                        {
-                            IntPtr unmanagedPointerIn = Marshal.AllocHGlobal(inData.ToArray().Length);
-                            Marshal.Copy(inData.ToArray(), 0, unmanagedPointerIn, inData.ToArray().Length);
-
-                            result = send_custom_command_to_scanner(
-                                        (scanner_base_t*)scannerBase, (byte*)unmanagedPointerName, (byte*)unmanagedPointerType,
-                                        (byte*)unmanagedPointerIn, (uint)inData.ToArray().Length, &out_data, &out_data_size);
-                        }
-
-                        if (out_data_size > 0)
-                        {
-                            outData.Capacity = (int)out_data_size;
-                            for (int i = 0; i < out_data_size; i++)
-                                outData.Add(out_data[i]);
-
-                            platform_free(out_data);
-                        }
-
-                        return result == 0 ? false : true;
+                        if (size > 0 && output == null)
+                            return false;
+                        if (outData.Capacity < size)
+                            outData.Capacity = checked((int)size);
+                        for (int i = 0; i < size; i++)
+                            outData.Add(output[i]);
+                        return true;
                     }
-                    return false;
+                    finally
+                    {
+                        if (output != null)
+                            platform_free(output);
+                    }
                 }
 
                 public bool RebootDevice(PROTOCOL_TYPES protocol = PROTOCOL_TYPES.SERVICE)
