@@ -4,6 +4,7 @@ import Picker from './Picker';
 import Manual from './Manual';
 import {code} from './current';
 import {withCopyButtons} from './copyCode';
+import {parameterExample} from './parameterExamples';
 import data from './manual/parameters.json';
 import './appendix.css';
 
@@ -30,16 +31,28 @@ function value(p,n,ru){
  const text=typeof n==='number'&&!Number.isInteger(n)?Number(n.toPrecision(7)):n;
  return String(text)+(p.units?' '+(ru?units[p.units]||p.units:p.units):'');
 }
-function Example({p,ru}){
- const type=types[p.type];
- const sample=(ru?'// После успешного чтения параметров сканера':'// After reading scanner parameters successfully')+
-  '\nauto param = scanner->get_param("'+p.name+'");'+
-  (type?'\nif (param && param->getType() == "'+p.type+'") {\n    auto value = param->getValue<'+type+'>();\n}':'');
- return <><strong>{ru?'Чтение параметра':'Read the parameter'} · C++</strong>
-  <div dangerouslySetInnerHTML={{__html:withCopyButtons(code('cpp',sample),ru)}}/>
-  {!type&&<p>{ru?'В SDK 2.29.1 чтение значения set_t не поддерживается.':'SDK 2.29.1 cannot read a set_t value.'}</p>}</>;
+const languages={cpp:'C++',cs:'C#',python:'Python'};
+function Example({p,ru,language,changeLanguage}){
+ const [action,setAction]=useState('read');
+ const actions={read:ru?'Чтение':'Read',change:ru?'Изменение':'Change',write:ru?'Запись':'Write'};
+ const sample=parameterExample(p,language,action,ru);
+ return <div className="pd-example">
+  <div className="pd-example-bar">
+   <div role="group" aria-label={ru?'Действие':'Action'}>
+    {Object.entries(actions).map(([id,label])=>
+     (id==='read'||(sample&&p.access==='write'))&&<button key={id} type="button"
+      aria-pressed={id===(sample?action:'read')} onClick={()=>setAction(id)}>{label}</button>)}
+   </div>
+   <div className="pd-languages" role="group" aria-label={ru?'Язык примера':'Example language'}>
+    {Object.entries(languages).map(([id,label])=><button key={id} type="button"
+     aria-pressed={language===id} onClick={()=>changeLanguage(id)}>{label}</button>)}
+   </div>
+  </div>
+  {sample?<div key={language+action} dangerouslySetInnerHTML={{__html:withCopyButtons(code(language,sample),ru)}}/>:
+   <p>{ru?'Обёртка Python не поддерживает чтение этого типа: ':'The Python wrapper cannot read this type: '}{p.type}.</p>}
+ </div>;
 }
-function Detail({p,lang}){
+function Detail({p,lang,language,changeLanguage}){
  const ru=lang==='ru',t=(a,b)=>ru?a:b;
  const [status,setStatus]=useState('');
  useEffect(()=>{if(status){const id=setTimeout(()=>setStatus(''),1800);return ()=>clearTimeout(id)}},[status]);
@@ -62,11 +75,17 @@ function Detail({p,lang}){
    {p.choices.map(e=><tr key={e.key}><td>{e.value}</td><td className="pd-id">{e.key}</td>
    <td>{ru&&p.name==='user_sensor_exposureControl'?modes[e.value]:e.label}</td></tr>)}
   </tbody></table>}
-  <Example p={p} ru={ru}/>
+  <Example p={p} ru={ru} language={language} changeLanguage={changeLanguage}/>
  </div>;
 }
 export default function Parameters({source}){
  const {lang}=source,ru=lang==='ru',t=(a,b)=>ru?a:b;
+ const [language,setLanguage]=useState('cpp');
+ useEffect(()=>{
+  const saved=localStorage.getItem('rf-example-language');
+  if(Object.hasOwn(languages,saved))setLanguage(saved);
+ },[]);
+ const changeLanguage=id=>{setLanguage(id);localStorage.setItem('rf-example-language',id)};
  const [table,setTable]=useState(false),[q,search]=useState(''),[group,selectGroup]=useState(-1);
  const [filters,setFilters]=useState({origin:'',access:'',type:''});
  const [key,select]=useState(records[0].name),[expanded,expand]=useState(true);
@@ -84,7 +103,8 @@ export default function Parameters({source}){
  const changeView=v=>{setTable(v);expand(true);localStorage.setItem('rf-parameter-view',v?'table':'list')};
  const reset=()=>{search('');selectGroup(-1);setFilters({origin:'',access:'',type:''});select(records[0].name);expand(true)};
  const selectRow=p=>{expand(!table||current!==p||!expanded);select(p.name)};
- const detail=current&&<Detail key={current.name} p={current} lang={lang}/>;
+ const detail=current&&<Detail key={current.name} p={current} lang={lang}
+  language={language} changeLanguage={changeLanguage}/>;
  const listRef=React.useRef();
  useEffect(()=>{
   const list=listRef.current;

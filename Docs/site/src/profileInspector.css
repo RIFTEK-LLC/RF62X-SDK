@@ -12,9 +12,9 @@
 .spectrum-inspector-card::before{background:radial-gradient(ellipse at 72% 0%,#c7dde514,transparent 74%);}
 .spectrum-inspector-card::after{z-index:2;background:repeating-linear-gradient(0deg,#00000017 0 .65px,transparent .65px 2px),repeating-linear-gradient(90deg,#d0dcec07 0 .5px,transparent .5px 2px);}
 .spectrum-inspector-card dl{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap;}
-.spectrum-inspector-card dt{font-size:12px;line-height:18px;color:#b59c7b;}
+.spectrum-inspector-card dt{font-size:14px;line-height:20px;color:#b59c7b;}
 .spectrum-inspector-card dd+dt{margin-left:10px;}
-.spectrum-inspector-card dd{margin:0;font-size:12px;line-height:18px;white-space:nowrap;color:#dfd3bd;}
+.spectrum-inspector-card dd{margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#dfd3bd;}
 .spectrum-card-corner{position:absolute;width:9px;height:9px;border-color:#d8b98ec9;border-style:solid;filter:drop-shadow(0 0 2px #e6bb8170);}
 .spectrum-card-corner.tl{top:-2px;left:-2px;border-width:2px 0 0 2px;}
 .spectrum-card-corner.tr{top:-2px;right:-2px;border-width:2px 2px 0 0;}

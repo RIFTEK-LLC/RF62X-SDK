@@ -124,6 +124,34 @@
 .site .appendix .highlight {margin-top:8px}
 .site .appendix .highlight pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
 .site .appendix .copy-code {background:var(--code-bg);color:var(--muted);justify-content:center;min-height:36px}
+.pd-example{position:relative;border:1px solid var(--rule);margin-top:16px;container-type:inline-size}
+.pd-example-bar,.pd-example-bar>div{display:flex;align-items:center}
+.pd-example-bar{flex-wrap:wrap;justify-content:space-between;padding:0 52px 0 6px;
+ background:var(--light);border-bottom:1px solid var(--rule)}
+.site .appendix .pd-example-bar button{min-height:44px;padding:0 10px;color:var(--muted);font-size:14px;white-space:nowrap}
+.site .appendix .pd-example-bar [aria-pressed=true]{box-shadow:inset 0 -2px var(--accent);color:var(--ink);font-weight:600}
+.site .appendix .pd-example-bar button:hover{color:var(--accent)}
+.site .appendix .pd-example button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pd-languages{margin-left:auto}
+.site .appendix .pd-languages button{min-width:44px;font-weight:600}
+.site .appendix .pd-languages [aria-pressed=true]{background:var(--paper);color:var(--accent);
+ box-shadow:inset 0 0 0 1px var(--rule);min-height:32px}
+.site .appendix .pd-example .highlight{position:static;margin:0}
+.site .appendix .pd-example .highlight pre{margin:0;padding:16px 18px;border:0}
+.site .appendix .pd-example .copy-code{top:0;right:0;width:44px;height:44px;background:transparent}
+.pd-example .copy-code::before{content:'';position:absolute;left:0;top:7px;bottom:7px;border-left:1px solid var(--rule)}
+.site .appendix .pd-example .copy-result{top:46px;right:4px}
+.site .appendix .pd-example p{padding-inline:14px}
+@container(max-width:500px){
+ .pd-example-bar{padding-right:4px}
+ .pd-example-bar>div:first-child{margin-right:44px}
+ .site .appendix .pd-example-bar button{padding-inline:6px}
+ .site .appendix .pd-languages [aria-pressed=true]{min-height:44px}
+}
+@container(max-width:315px){
+ .site .appendix .pd-example-bar button{font-size:13px;padding-inline:4px}
+ .pd-example-bar>div:first-child{flex-wrap:wrap}
+}
 @container(max-width:680px){
  .pd-pair{height:auto;display:block}.pd-pair .pd-list{max-height:240px;border-right:none}
  .pd-detail{padding-inline:6px}

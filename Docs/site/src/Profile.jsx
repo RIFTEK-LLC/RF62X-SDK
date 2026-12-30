@@ -1,9 +1,11 @@
 import React,{useRef,useEffect} from 'react';
 import {mountInspector} from './profileInspector';
+import parameters from './manual/parameters.json';
 import './profileInspector.css';
 
 const sceneMs=4000;
-const samples=595;
+// Use the sensor width, not the configurable output profile size.
+const samples=parameters.find(p=>p.name==='fact_sensor_width').def;
 
 // Synthetic XZ scan in mm. Plate inclinations give a 173° opening.
 const leftSlope=Math.tan(2*Math.PI/180),rightSlope=Math.tan(5*Math.PI/180);
@@ -11,6 +13,8 @@ const jointZ=5;
 
 // Model fine surface structure in mm, independently of canvas resolution.
 const span=62;
+// Simulation cutoff: angle of the surface to the horizontal in the XZ plane.
+const maxSlope=Math.tan(85*Math.PI/180);
 const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
 
@@ -75,7 +79,9 @@ function parquetSection(t){
   const face=2.1+side*step*.5+x*.012+.035*grainLine(x*.6);
   const bevel=1.48+side*.12+.04*edge(side);
   const height=face-Math.max(0,bevel-d);
-  return jointZ+ramp(d/.09)*height+.018*edge(x*6);
+  // Keep the nearly vertical wall distinct from the 45° chamfer.
+  const wallWidth=.03; // mm
+  return jointZ+Math.max(0,Math.min(1,d/wallWidth))*height+.018*edge(x*6);
  };
 }
 
@@ -87,10 +93,15 @@ function railSection(t){
  const depth=1.6*Math.exp(-(((t-.58)/.14)**2));
  return (x,i)=>{
   const dx=x-centre,r=Math.abs(dx);
+  const base=jointZ+.08*wear(i/2);
+  // The rounded shoulder ends at a vertical wall. Blending it into the
+  // base would turn the wall into a measurable ramp on both sides.
+  const shoulder=22,radius=14;
+  if(r>=shoulder+radius)return base;
   const crown=20-r*r/600;
-  const corner=14-Math.sqrt(Math.max(0,196-Math.max(0,r-22)**2));
+  const corner=radius-Math.sqrt(radius*radius-Math.max(0,r-shoulder)**2);
   const groove=depth*Math.exp(-(((dx-15)/5)**2));
-  return jointZ+(crown-corner-groove)*ramp((37-r)/2)+.08*wear(i/2);
+  return base+crown-corner-groove;
  };
 }
 
@@ -103,20 +114,17 @@ const scenes=[
 function section(scene,t){
  const surface=scene.section(t);
  const amount=ramp((Math.min(t,1-t)-.015)/.075);
- // Sample steep edges more densely, using the same pitch along Z as X.
+ // Probe the local slope in millimetres, before camera projection. The probes
+ // are not extra returns: each fixed column has one height or no signal.
  const pitch=span*scene.scale/(samples-1);
- const sample=i=>{
+ const probe=pitch/4;
+ const maxRise=probe*maxSlope+1e-10; // Allow for roundoff at exactly 85°.
+ return Array.from({length:samples},(_,i)=>{
   const x=pitch*(i-(samples-1)/2);
-  return [x,mix(jointZ,surface(x,i),amount)];
- };
- const points=[sample(0)];
- for(let i=1;i<samples;i++){
-  const point=sample(i);
-  const steps=Math.ceil(Math.abs(point[1]-points[points.length-1][1])/pitch);
-  for(let j=1;j<steps;j++)points.push(sample(i-1+j/steps));
-  points.push(point);
- }
- return points;
+  const z=surface(x,i);
+  const rise=Math.max(Math.abs(z-surface(x-probe,i)),Math.abs(surface(x+probe,i)-z));
+  return [x,rise*amount>maxRise?null:mix(jointZ,z,amount)];
+ });
 }
 
 // Rotate the 6L display's origin and axes once. Project both grid and
@@ -171,27 +179,31 @@ function drawGrid(ctx,project,mesh){
  ctx.globalAlpha=1;
 }
 
-// Centre each measurement range on the same tilted grid. Keep the raw
-// coordinates for inspection; only the camera magnification changes.
+// X is fixed in sensor coordinates. Project both axes together so each
+// sample follows its grid column as the measured height changes.
 function scenePlane({scale},project){
  return (x,z)=>project(x/scale,jointZ+(z-jointZ)/scale);
 }
 
-function drawTrace(ctx,project,points,layer,colors,cursor){
+function drawTrace(ctx,project,points,layer,colors,cursor,current=points){
  const dots=new Path2D();
  const pitch=ctx.canvas.clientWidth/samples;
  const radius=Math.max(.84,Math.min(2.1,pitch*.56));
  let hit=null;
- for(const [x,z] of points){
-  const [u,v]=project(x,z);
-  dots.moveTo(u+radius,v);
-  dots.arc(u,v,radius,0,2*Math.PI);
+ for(let i=0;i<points.length;i++){
+  const [x,z]=points[i];
+  const [u,v]=project(x,z??jointZ);
   if(cursor&&!layer){
-   // Find the sample nearest the pointer along the projected Z axis.
-   const [a,b]=project(x,z+1);
-   const distance=Math.abs(u+(cursor.y-v)*(a-u)/(b-v)-cursor.x);
+   // Compare columns at the pointer's height, not the sample's height.
+   const [a,b]=project(x,(z??jointZ)+1);
+   const columnX=u+(cursor.y-v)*(a-u)/(b-v);
+   const distance=Math.abs(columnX-cursor.x);
    if(!hit||distance<hit.distance)hit={u,v,x,z,distance};
   }
+  // Don't fill a missing return with the trail of an earlier scan.
+  if(z===null||current[i][1]===null)continue;
+  dots.moveTo(u+radius,v);
+  dots.arc(u,v,radius,0,2*Math.PI);
  }
  ctx.save();
  ctx.fillStyle=colors.trace;
@@ -216,7 +228,7 @@ function drawTrace(ctx,project,points,layer,colors,cursor){
   ctx.fill(dots);
  }
  ctx.restore();
- return hit;
+ return hit?.z===null?null:hit;
 }
 
 function ProfileInspector({overlay}){
@@ -271,12 +283,13 @@ export default function Profile({ru,dark}){
    const scene=scenes[Math.floor(time/sceneMs)];
    const t=time%sceneMs/sceneMs;
    const plane=scenePlane(scene,project);
+   const current=section(scene,t);
    ctx.save();
    for(let layer=2;layer>0;layer--){
     const previous=t-layer*.025;
-    if(previous>=0)drawTrace(ctx,plane,section(scene,previous),layer,colors,null);
+    if(previous>=0)drawTrace(ctx,plane,section(scene,previous),layer,colors,null,current);
    }
-   nearest=drawTrace(ctx,plane,section(scene,t),0,colors,cursor);
+   nearest=drawTrace(ctx,plane,current,0,colors,cursor);
    ctx.restore();
    inspect({width:w,height:h,project:plane,titleWidth},cursor,nearest);
   }

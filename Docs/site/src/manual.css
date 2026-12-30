@@ -110,7 +110,7 @@ html[data-rf-theme="dark"]{background:#17191b}
   linear-gradient(to right,#0002,#0004 var(--title-end),#000 calc(var(--title-end) + 11%) 90%,#0003);
  mask-composite:intersect;
 }
-.site.night .scan{--trace:#ffbc88;--halo:#ffa863;--core:#ffe3bb;--mesh:#d6bc96}
+.site.night .scan{--trace:#ff342b;--halo:#ff3025;--core:#ff8275;--mesh:#d6bc96}
 .scan canvas{
  display:block;width:100%;height:100%;
  mask-image:radial-gradient(ellipse 83% 66% at 54% 54%,#000 43%,transparent 88%),
@@ -158,11 +158,12 @@ html[data-rf-theme="dark"]{background:#17191b}
 .site figure{margin:20px auto;text-align:center}
 .site article img{max-width:100%;height:auto!important}
 .site article section{scroll-margin:20px}
-.site.api-reference .layout main{--edge-l:21px;--edge-r:21px;padding-inline:16px}
-@media(max-width:1200px){.site.api-reference .layout main{--edge-r:32px}}
+.site .layout main{--edge-l:21px;--edge-r:21px}
+@media(max-width:1200px){.site .layout main{--edge-r:32px}}
 @media(max-width:900px){
+ .site .layout main{--edge-l:4vw;--edge-r:4vw}
  .site.api-reference .layout{padding-inline:0;max-width:none}
- .site.api-reference .layout main{--edge-l:16px;--edge-r:16px}
+ .site.api-reference .layout main{--edge-l:16px;--edge-r:16px;padding-inline:16px}
 }
 .site.api-reference article section:has(>.method-entry){margin-block:0}
 .site.api-reference article section:has(>.method-entry)>h2,
@@ -197,7 +198,11 @@ html[data-rf-theme="dark"]{background:#17191b}
 .site article .method-entry>p{margin:0 0 .8rem}
 .site article .method-entry>p:has(>strong:only-child):not(:has(+p)){margin-bottom:.5rem}
 .site .layout main{display:flex;flex-direction:column;min-height:calc(100dvh - var(--bar-height) - 1px);padding-bottom:0}
-.site .pager{border-top:1px solid var(--rule);display:flex;gap:14px;margin-top:auto;font-size:14px;line-height:1.35;color:var(--accent)}
+.site .pager{
+ margin:auto calc(-1 * var(--edge-r)) 0 calc(-1 * var(--edge-l));
+ padding-inline:var(--edge-l) var(--edge-r);
+ border-top:1px solid var(--rule);display:flex;gap:14px;font-size:14px;line-height:1.35;color:var(--accent)
+}
 .site .pager:empty{display:none}
 .site article>section:last-child>p:last-child{margin-bottom:12px}
 .site .pager a[rel]{min-width:0;overflow-wrap:anywhere;gap:6px;padding-block:5px}

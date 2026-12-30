@@ -2,7 +2,7 @@
 // The SDK supplies its XZ grid instead of the spectrum's frequency plane.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pt=p=>`${p.x.toFixed(2)},${p.y.toFixed(2)}`;
-const cardWidth=210,cardHeight=38;
+const cardWidth=222,cardHeight=38;
 const projectSpectrumPoint=(x,y,view)=>{
   const [u,v]=view.project(x,y);
   return {x:u,y:v};
@@ -85,8 +85,8 @@ export function mountInspector(root,ru){
   const leader=root.querySelector('.spectrum-inspector-leader'),crosshair=root.querySelector('.spectrum-inspector-crosshair');
   const unit=ru?'мм':'mm';
   return (view,point,hit)=>{
-    root.hidden=!point;
-    if(!point)return;
+    root.hidden=!point||!hit;
+    if(root.hidden)return;
     const peak={x:hit.u,y:hit.v,planeX:hit.x,planeY:hit.z};
     const tip=projectSpectrumPoint(hit.x,hit.z+1,view);
     const start=hit.distance<=6?peak:point;
