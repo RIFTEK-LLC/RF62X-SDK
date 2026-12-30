@@ -359,6 +359,77 @@ namespace SDK
                 }
             }
 
+            private static byte* CopyParameterString(string text)
+            {
+                if (text == null)
+                    return null;
+                byte[] bytes = Encoding.ASCII.GetBytes(text + "\0");
+                // free_parameter releases these strings with the platform allocator.
+                byte* copy = (byte*)platform_calloc((UIntPtr)bytes.Length, (UIntPtr)1);
+                if (copy == null)
+                    throw new OutOfMemoryException();
+                Marshal.Copy(bytes, 0, (IntPtr)copy, bytes.Length);
+                return copy;
+            }
+
+            private static bool UpdateParameter(scanner_base_t* scanner, System.Threading.Mutex mutex, dynamic param)
+            {
+                if (param == null || string.IsNullOrEmpty(param.name))
+                    return false;
+                string type = param.type;
+                parameter_t* p;
+                fixed (byte* typeName = Encoding.ASCII.GetBytes(type + "\0"))
+                    p = create_parameter_from_type(typeName);
+                if (p == null)
+                    return false;
+                try
+                {
+                    p->_base.name = CopyParameterString((string)param.name);
+                    p->_base.access = CopyParameterString((string)param.access);
+                    p->_base.units = CopyParameterString((string)param.units);
+                    switch (type)
+                    {
+                        case "string_t":
+                            string value = param.GetValue() ?? "";
+                            p->val_str->value = CopyParameterString(value);
+                            p->_base.size = (uint)Encoding.ASCII.GetByteCount(value) + 1;
+                            break;
+                        case "int32_t": p->val_int->value = param.GetValue(); break;
+                        case "int64_t": p->val_int64->value = param.GetValue(); break;
+                        case "set_t":
+                        case "uint32_t": p->val_uint->value = param.GetValue(); break;
+                        case "uint64_t": p->val_uint64->value = param.GetValue(); break;
+                        case "float_t": p->val_flt->value = param.GetValue(); break;
+                        case "double_t": p->val_dbl->value = param.GetValue(); break;
+                        case "u32_arr_t":
+                            List<uint> list = param.GetValue();
+                            p->arr_uint->count = (uint)list.Count;
+                            p->_base.size = checked((uint)list.Count * sizeof(uint));
+                            p->arr_uint->value = (uint*)platform_calloc((UIntPtr)list.Count, (UIntPtr)sizeof(uint));
+                            if (list.Count != 0 && p->arr_uint->value == null)
+                                throw new OutOfMemoryException();
+                            for (int i = 0; i < list.Count; ++i)
+                                p->arr_uint->value[i] = list[i];
+                            break;
+                        default:
+                            return false;
+                    }
+                    mutex.WaitOne();
+                    try
+                    {
+                        return set_parameter(scanner, p) != 0;
+                    }
+                    finally
+                    {
+                        mutex.ReleaseMutex();
+                    }
+                }
+                finally
+                {
+                    free_parameter(p, scanner->type);
+                }
+            }
+
             /// <summary>
             /// RF627smart - This class is the main interface for working with RF62X-smart series scanners.
             /// </summary>
@@ -868,84 +939,7 @@ namespace SDK
                 /// <returns>true on success, else - false</returns>
                 public bool SetParam(dynamic param)
                 {
-                    byte[] type = Encoding.ASCII.GetBytes(param.type);
-                    IntPtr type_ptr = Marshal.AllocHGlobal(type.Length);
-                    Marshal.Copy(type, 0, type_ptr, type.Length);
-                    parameter_t* p = create_parameter_from_type((byte*)type_ptr);
-
-                    if (p != null)
-                    {
-                        byte[] name = Encoding.ASCII.GetBytes(param.name);
-                        if (name.Length > 0)
-                        {
-                            p->_base.name = (byte*)platform_calloc((UIntPtr)name.Length + 1, (UIntPtr)sizeof(byte));
-                            Marshal.Copy(name, 0, (IntPtr)p->_base.name, name.Length);
-
-                        }
-
-                        byte[] access = Encoding.ASCII.GetBytes(param.access);
-                        if (access.Length > 0)
-                        {
-                            p->_base.access = (byte*)platform_calloc((UIntPtr)access.Length + 1, (UIntPtr)sizeof(byte));
-                            Marshal.Copy(access, 0, (IntPtr)p->_base.access, access.Length);
-
-                        }
-
-                        byte[] units = Encoding.ASCII.GetBytes(param.units);
-                        if (units.Length > 0)
-                        {
-                            p->_base.units = (byte*)platform_calloc((UIntPtr)units.Length + 1, (UIntPtr)sizeof(byte));
-                            Marshal.Copy(units, 0, (IntPtr)p->_base.units, units.Length);
-
-                        }
-
-                        if (param.type == "string_t")
-                        {
-                            byte[] value = Encoding.ASCII.GetBytes(param.GetValue() + '\0');
-                            p->val_str->value = (byte*)platform_calloc((UIntPtr)(value.Length + 1), (UIntPtr)sizeof(byte));
-                            Marshal.Copy(value, 0, (IntPtr)p->val_str->value, value.Length);
-                            p->_base.size = (uint)value.Length + 1;
-                        }
-                        else if (param.type == "int32_t")
-                        {
-                            p->val_int->value = param.GetValue();
-                        }
-                        else if (param.type == "int64_t")
-                        {
-                            p->val_int64->value = param.GetValue();
-                        }
-                        else if (param.type == "uint32_t")
-                        {
-                            p->val_uint->value = param.GetValue();
-                        }
-                        else if (param.type == "uint64_t")
-                        {
-                            p->val_uint64->value = param.GetValue();
-                        }
-                        else if (param.type == "float_t")
-                        {
-                            p->val_flt->value = param.GetValue();
-                        }
-                        else if (param.type == "double_t")
-                        {
-                            p->val_dbl->value = param.GetValue();
-                        }
-                        else if (param.type == "u32_arr_t")
-                        {
-                            List<uint> list = param.GetValue();
-                            p->arr_uint->value = (uint*)platform_calloc((UIntPtr)list.Count, (UIntPtr)sizeof(uint));
-                            //p->arr_uint->defValue = (uint*)platform_calloc((UIntPtr)list.Count, (UIntPtr)sizeof(uint));
-                            for (int j = 0; j < list.Count; j++)
-                                p->arr_uint->value[j] = Convert.ToUInt32(list[j]);
-                            p->_base.size = Convert.ToUInt32(list.Count * sizeof(uint));
-                        }
-                        this.paramMutex.WaitOne();
-                        set_parameter((scanner_base_t*)scannerBase, p);
-                        this.paramMutex.ReleaseMutex();
-                        free_parameter(p, ((scanner_base_t*)scannerBase)->type);
-                        return true;
-                    }
-                    return false;
+                    return UpdateParameter((scanner_base_t*)scannerBase, paramMutex, (object)param);
                 }
 
                 /// <summary>
@@ -1554,83 +1548,7 @@ namespace SDK
                 /// <returns>true on success, else - false</returns>
                 public bool SetParam(dynamic param)
                 {
-                    int a = sizeof(value_base_t);
-
-                    byte[] name = Encoding.ASCII.GetBytes(param.name);
-                    IntPtr name_ptr = Marshal.AllocHGlobal(name.Length);
-                    Marshal.Copy(name, 0, name_ptr, name.Length);
-
-                    byte[] type = Encoding.ASCII.GetBytes(param.type);
-                    IntPtr type_ptr = Marshal.AllocHGlobal(type.Length);
-                    Marshal.Copy(type, 0, type_ptr, type.Length);
-
-                    byte[] access = Encoding.ASCII.GetBytes(param.access);
-                    IntPtr access_ptr = Marshal.AllocHGlobal(access.Length);
-                    Marshal.Copy(access, 0, access_ptr, access.Length);
-
-                    byte[] units = Encoding.ASCII.GetBytes(param.units);
-                    IntPtr units_ptr = Marshal.AllocHGlobal(units.Length);
-                    Marshal.Copy(units, 0, units_ptr, units.Length);
-
-                    parameter_t* p = create_parameter_from_type((byte*)type_ptr);
-
-                    if (p != null)
-                    {
-                        p->_base.name = (byte*)name_ptr;
-                        p->_base.type = (byte*)type_ptr;
-                        p->_base.access = (byte*)access_ptr;
-                        p->_base.units = (byte*)units_ptr;
-                        if (param.type == "string_t")
-                        {
-                            byte[] value = Encoding.ASCII.GetBytes(param.GetValue() + '\0');
-                            IntPtr value_ptr = Marshal.AllocHGlobal(value.Length);
-                            Marshal.Copy(value, 0, value_ptr, value.Length);
-                            p->val_str->value = (byte*)value_ptr;
-                            p->_base.size = (uint)value.Length + 1;
-                        }
-                        else if (param.type == "int32_t")
-                        {
-                            p->val_int->value = param.GetValue();
-                        }
-                        else if (param.type == "int64_t")
-                        {
-                            p->val_int64->value = param.GetValue();
-                        }
-                        else if (param.type == "uint32_t")
-                        {
-                            p->val_uint->value = param.GetValue();
-                        }
-                        else if (param.type == "uint64_t")
-                        {
-                            p->val_uint64->value = param.GetValue();
-                        }
-                        else if (param.type == "float_t")
-                        {
-                            p->val_flt->value = param.GetValue();
-                        }
-                        else if (param.type == "double_t")
-                        {
-                            p->val_dbl->value = param.GetValue();
-                        }
-                        else if (param.type == "u32_arr_t")
-                        {
-                            List<uint> list = param.GetValue();
-                            int[] value = new int[list.Count];
-                            for (int j = 0; j < list.Count; j++)
-                                value[j] = Convert.ToInt32(list[j]);
-                            IntPtr value_ptr = Marshal.AllocHGlobal(value.Length * sizeof(uint));
-                            Marshal.Copy(value, 0, value_ptr, value.Length);
-                            p->arr_uint->value = (uint*)(void*)(Marshal.AllocHGlobal(value.Length * sizeof(uint)));
-                            for (int j = 0; j < list.Count; j++)
-                                p->arr_uint->value[j] = Convert.ToUInt32(((uint*)(value_ptr))[j]);
-                            p->_base.size = Convert.ToUInt32(list.Count * sizeof(uint));
-                        }
-                        this.paramMutex.WaitOne();
-                        set_parameter((scanner_base_t*)scannerBase, p);
-                        this.paramMutex.ReleaseMutex();
-                        return true;
-                    }
-                    return false;
+                    return UpdateParameter((scanner_base_t*)scannerBase, paramMutex, (object)param);
                 }
 
                 /// <summary>
