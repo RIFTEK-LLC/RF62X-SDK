@@ -1493,22 +1493,15 @@ namespace SDK
                                 Buffer.BlockCopy(profileCounterBytes, 0, inputByteArr, 0, profileCounterBytes.Length);
                                 Buffer.BlockCopy(packetCounterBytes, 0, inputByteArr, profileCounterBytes.Length, packetCounterBytes.Length);                                
 
-                                IntPtr unmanagedPointerArgList = Marshal.AllocHGlobal(inputByteArr.Length);
-                                Marshal.Copy(inputByteArr, 0, unmanagedPointerArgList, inputByteArr.Length);
-
-                                byte[] commandNameBytes = Encoding.ASCII.GetBytes("CID_PROFILE_SET_COUNTERS");
-                                IntPtr unmanagedPointerCommandName = Marshal.AllocHGlobal(commandNameBytes.Length);
-                                Marshal.Copy(commandNameBytes, 0, unmanagedPointerCommandName, commandNameBytes.Length);
-
-                                command2_t cmd = new command2_t();
-                                cmd.name = (byte*)unmanagedPointerCommandName;
-
-                                cmd.input.size = Convert.ToUInt16(inputByteArr.Length);
-                                cmd.input.payload = (byte*)unmanagedPointerArgList;
-
-                                byte result = send_command2((scanner_base_t*)scannerBase, &cmd);
-
-                                return result == 1 ? true : false;
+                                fixed (byte* command = Encoding.ASCII.GetBytes("CID_PROFILE_SET_COUNTERS\0"))
+                                fixed (byte* payload = inputByteArr)
+                                {
+                                    command2_t cmd = new command2_t();
+                                    cmd.name = command;
+                                    cmd.input.size = (ushort)inputByteArr.Length;
+                                    cmd.input.payload = payload;
+                                    return send_command2((scanner_base_t*)scannerBase, &cmd) != 0;
+                                }
                             }
                     }
                     return false;
